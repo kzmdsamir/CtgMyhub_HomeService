@@ -36,6 +36,7 @@ export default function ProviderDashboard() {
   const [submittingProfile, setSubmittingProfile] = useState(false);
   const [serviceError, setServiceError] = useState<string | null>(null);
   const [uploadingPicture, setUploadingPicture] = useState(false);
+  const [uploadingCover, setUploadingCover] = useState(false);
   const { showToast } = useToast();
 
   const {
@@ -83,23 +84,23 @@ export default function ProviderDashboard() {
     }
   }, [status, router, session]);
 
-  const handleDeleteService = async (serviceId: number) => {
+  const handleDeleteService = async (providerServiceId: number) => {
     if (!confirm('Are you sure you want to remove this service?')) {
       return;
     }
 
     try {
-      const response = await fetch(`/api/providers/me/services/${serviceId}`, {
+      const response = await fetch(`/api/providers/me/services/${providerServiceId}`, {
         method: 'DELETE',
       });
 
       if (!response.ok) {
-        alert('Failed to delete service');
+        showToast('Failed to delete service', 'error');
         return;
       }
 
-      setServices(services.filter(s => s.id !== serviceId));
-      setServices(services.filter(s => s.id !== serviceId));
+      // Remove from local state
+      setServices(services.filter(s => s.id !== providerServiceId));
       showToast('Service removed successfully!', 'success');
     } catch (error) {
       console.error('Error deleting service:', error);
@@ -222,6 +223,74 @@ export default function ProviderDashboard() {
       showToast('Failed to delete profile picture. Please try again.', 'error');
     } finally {
       setUploadingPicture(false);
+    }
+  };
+
+  const handleCoverImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      showToast('Please select a valid image file (JPEG, PNG, or WebP)', 'error');
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      showToast('File size must be less than 5MB', 'error');
+      return;
+    }
+
+    setUploadingCover(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+
+      const response = await fetch('/api/providers/me/cover-image', {
+        method: 'POST',
+        body: formData,
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        showToast(errorData.error || 'Failed to upload cover image', 'error');
+        return;
+      }
+
+      const result = await response.json();
+      setProvider({ ...provider, coverImage: result.coverImage });
+      showToast('Cover image uploaded successfully!', 'success');
+    } catch (error: any) {
+      console.error('Error uploading cover image:', error);
+      showToast('Failed to upload cover image. Please try again.', 'error');
+    } finally {
+      setUploadingCover(false);
+    }
+  };
+
+  const handleDeleteCoverImage = async () => {
+    if (!confirm('Are you sure you want to remove your cover image?')) {
+      return;
+    }
+
+    setUploadingCover(true);
+    try {
+      const response = await fetch('/api/providers/me/cover-image', {
+        method: 'DELETE',
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        showToast(errorData.error || 'Failed to delete cover image', 'error');
+        return;
+      }
+
+      setProvider({ ...provider, coverImage: null });
+      showToast('Cover image removed successfully!', 'success');
+    } catch (error: any) {
+      console.error('Error deleting cover image:', error);
+      showToast('Failed to delete cover image. Please try again.', 'error');
+    } finally {
+      setUploadingCover(false);
     }
   };
 
@@ -370,6 +439,58 @@ export default function ProviderDashboard() {
               />
             </div>
 
+            {/* Cover Image Upload */}
+            <div>
+              <label className="block text-text-white mb-2 font-medium">
+                Cover Image
+              </label>
+              <div className="space-y-3">
+                {/* Preview */}
+                <div className="w-full h-32 md:h-48 rounded-lg bg-card-dark border-2 border-dashed border-divider-gray overflow-hidden relative">
+                  {provider?.coverImage ? (
+                    <Image
+                      src={provider.coverImage}
+                      alt="Cover"
+                      fill
+                      className="object-cover"
+                    />
+                  ) : (
+                    <div className="absolute inset-0 flex items-center justify-center text-text-white opacity-40">
+                      <span>No cover image</span>
+                    </div>
+                  )}
+                </div>
+
+                {/* Upload/Delete Buttons */}
+                <div className="flex gap-3">
+                  {provider?.coverImage ? (
+                    <button
+                      type="button"
+                      onClick={handleDeleteCoverImage}
+                      disabled={uploadingCover}
+                      className="btn-secondary text-sm"
+                    >
+                      {uploadingCover ? 'Removing...' : 'Remove Cover'}
+                    </button>
+                  ) : (
+                    <label className="btn-primary text-sm cursor-pointer inline-block">
+                      {uploadingCover ? 'Uploading...' : 'Upload Cover'}
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        onChange={handleCoverImageUpload}
+                        disabled={uploadingCover}
+                        className="hidden"
+                      />
+                    </label>
+                  )}
+                </div>
+                <p className="text-xs text-text-white opacity-50">
+                  Recommended size: 1200x400px. Max 5MB.
+                </p>
+              </div>
+            </div>
+
             {/* Profile Picture Upload */}
             <div>
               <label className="block text-text-white mb-2 font-medium">
@@ -502,11 +623,13 @@ export default function ProviderDashboard() {
                   required
                 >
                   <option value="0">Select a service...</option>
-                  {availableServices.map((service) => (
-                    <option key={service.id} value={service.id}>
-                      {service.name}
-                    </option>
-                  ))}
+                  {availableServices
+                    .filter(service => !services.some(s => s.serviceId === service.id))
+                    .map((service) => (
+                      <option key={service.id} value={service.id}>
+                        {service.name}
+                      </option>
+                    ))}
                 </select>
                 {serviceErrors.serviceId && (
                   <p className="text-error-red text-sm mt-1">{serviceErrors.serviceId.message}</p>

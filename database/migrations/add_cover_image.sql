@@ -1,0 +1,2 @@
+ALTER TABLE providers
+ADD COLUMN cover_image VARCHAR(255) DEFAULT NULL;

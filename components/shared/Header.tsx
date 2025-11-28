@@ -20,8 +20,8 @@ export default function Header() {
   return (
     <header
       className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${scrolled
-          ? 'bg-white/70 shadow-xl border-b border-white/40'
-          : 'bg-white/60 border-b border-white/30'
+        ? 'bg-white/70 shadow-xl border-b border-white/40'
+        : 'bg-white/60 border-b border-white/30'
         }`}
       style={{
         backdropFilter: 'blur(24px) saturate(200%)',
@@ -76,7 +76,7 @@ export default function Header() {
                 )}
                 {(session.user as any)?.role === 'admin' && (
                   <Link
-                    href="/admin"
+                    href="/dashboard/admin"
                     className="px-4 py-2 rounded-full bg-gradient-to-r from-red-500 to-pink-500 text-white font-semibold hover:shadow-lg transition-all duration-300 hover:scale-105"
                   >
                     অ্যাডমিন
@@ -164,7 +164,7 @@ export default function Header() {
                   )}
                   {(session.user as any)?.role === 'admin' && (
                     <Link
-                      href="/admin"
+                      href="/dashboard/admin"
                       className="block px-4 py-3 rounded-xl bg-gradient-to-r from-red-500 to-pink-500 text-white font-semibold text-center hover:shadow-lg transition-all duration-300"
                       onClick={() => setMobileMenuOpen(false)}
                     >

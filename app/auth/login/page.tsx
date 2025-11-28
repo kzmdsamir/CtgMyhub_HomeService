@@ -11,23 +11,32 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     setLoading(true);
-    
+
     try {
       const result = await signIn('credentials', {
         phone,
         password,
         redirect: false,
       });
-      
+
       if (result?.error) {
         setError('Invalid phone number or password');
       } else {
-        router.push('/dashboard');
+        // Fetch session to check role
+        const response = await fetch('/api/auth/session');
+        const session = await response.json();
+
+        // Redirect based on role
+        if (session?.user?.role === 'admin') {
+          router.push('/dashboard/admin');
+        } else {
+          router.push('/dashboard');
+        }
       }
     } catch (err) {
       setError('An error occurred. Please try again.');
@@ -35,18 +44,18 @@ export default function LoginPage() {
       setLoading(false);
     }
   };
-  
+
   return (
     <div className="container mx-auto px-4 py-12">
       <div className="max-w-md mx-auto card">
         <h1 className="text-3xl font-bold text-text-white mb-6 text-center">Login</h1>
-        
+
         {error && (
           <div className="bg-error-red/20 border border-error-red text-error-red px-4 py-3 rounded mb-4">
             {error}
           </div>
         )}
-        
+
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="block text-text-white mb-2 font-medium">
@@ -61,7 +70,7 @@ export default function LoginPage() {
               required
             />
           </div>
-          
+
           <div>
             <label className="block text-text-white mb-2 font-medium">
               Password
@@ -74,7 +83,7 @@ export default function LoginPage() {
               required
             />
           </div>
-          
+
           <button
             type="submit"
             disabled={loading}
@@ -83,7 +92,7 @@ export default function LoginPage() {
             {loading ? 'Logging in...' : 'Login'}
           </button>
         </form>
-        
+
         <p className="text-center text-text-white opacity-75 mt-6">
           Don't have an account?{' '}
           <Link href="/auth/register" className="text-gold-accent hover:underline">
@@ -94,4 +103,3 @@ export default function LoginPage() {
     </div>
   );
 }
-

@@ -1,12 +1,13 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { getAllLocations, Location } from '@/lib/chittagong-locations';
 import { useToast } from '@/components/ui/Toast';
 
 export default function SearchBar() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [serviceId, setServiceId] = useState('');
   const [services, setServices] = useState<any[]>([]);
   const [selectedArea, setSelectedArea] = useState<string>('');
@@ -14,6 +15,12 @@ export default function SearchBar() {
   const locations = getAllLocations();
 
   useEffect(() => {
+    // Pre-select service from URL
+    const serviceParam = searchParams.get('service');
+    if (serviceParam) {
+      setServiceId(serviceParam);
+    }
+
     // Fetch services from API
     fetch('/api/services')
       .then(res => res.json())
@@ -29,22 +36,18 @@ export default function SearchBar() {
       return;
     }
 
-    if (!selectedArea) {
-      showToast('অনুগ্রহ করে আপনার এলাকা নির্বাচন করুন', 'error');
-      return;
+    // If area is selected, include location data
+    let url = `/search?service=${serviceId}`;
+
+    if (selectedArea) {
+      const location = locations.find(l => l.area === selectedArea);
+      const defaultLat = 22.3569;
+      const defaultLng = 91.7832;
+
+      url += `&area=${encodeURIComponent(selectedArea)}&district=Chittagong&division=Chittagong&lat=${location?.lat || defaultLat}&lng=${location?.lng || defaultLng}`;
     }
 
-    // Find location details
-    const location = locations.find(l => l.area === selectedArea);
-
-    // Using Chittagong center as default if specific coords missing
-    const defaultLat = 22.3569;
-    const defaultLng = 91.7832;
-
-    // Pass district as "Chittagong" since we're Chittagong-exclusive
-    router.push(
-      `/search?service=${serviceId}&area=${encodeURIComponent(selectedArea)}&district=Chittagong&division=Chittagong&lat=${location?.lat || defaultLat}&lng=${location?.lng || defaultLng}`
-    );
+    router.push(url);
   };
 
   return (
@@ -71,13 +74,16 @@ export default function SearchBar() {
 
         <div className="md:col-span-1">
           <label className="block text-brand-text mb-2 font-bold text-sm uppercase tracking-wide">
-            এলাকা
+            এলাকা {serviceId && <span className="text-brand-primary animate-pulse ml-2">(এখানে নির্বাচন করুন)</span>}
           </label>
           <select
             value={selectedArea}
             onChange={(e) => setSelectedArea(e.target.value)}
-            className="w-full bg-brand-bg border border-gray-200 rounded-lg px-4 py-3 text-brand-text focus:outline-none focus:ring-2 focus:ring-brand-primary transition-all"
-            required
+            className={`w-full bg-brand-bg border rounded-lg px-4 py-3 text-brand-text focus:outline-none focus:ring-2 transition-all ${serviceId && !selectedArea
+                ? 'border-brand-primary ring-2 ring-brand-primary/20 shadow-lg'
+                : 'border-gray-200 focus:ring-brand-primary'
+              }`}
+            required={!serviceId} // Area is optional if just browsing top providers, but we want to encourage it
           >
             <option value="">এলাকা নির্বাচন করুন...</option>
             <optgroup label="শহর (City)">

@@ -6,21 +6,20 @@ export async function GET(request: NextRequest) {
   try {
     const searchParams = request.nextUrl.searchParams;
 
-    // If search parameters provided, do location-based search
-    if (searchParams.has('service') && searchParams.has('lat') && searchParams.has('lng')) {
+    // If search parameters provided, do filtered search
+    if (searchParams.has('service')) {
       const params = {
         service: searchParams.get('service')!,
-        lat: searchParams.get('lat')!,
-        lng: searchParams.get('lng')!,
-        radius: searchParams.get('radius') || '10', // Strict area-based filtering: 10km radius
+        lat: searchParams.get('lat'),
+        lng: searchParams.get('lng'),
+        radius: searchParams.get('radius') || '10',
       };
 
       const district = searchParams.get('district');
       const division = searchParams.get('division');
+      const area = searchParams.get('area');
 
-      const validated = searchProvidersSchema.parse(params);
-
-      // Build query - prioritize exact district/division match, then distance
+      // Base query
       let query = `
         SELECT 
           p.id,
@@ -36,7 +35,12 @@ export async function GET(request: NextRequest) {
           p.address,
           p.is_verified,
           ps.price_per_hour,
-          s.name as service_name,
+          s.name as service_name
+      `;
+
+      // Add distance calculation if location provided
+      if (params.lat && params.lng) {
+        query += `,
           (
             6371 * acos(
               cos(radians(?)) * 
@@ -51,29 +55,47 @@ export async function GET(request: NextRequest) {
             WHEN p.division = ? THEN 2
             ELSE 3
           END AS location_priority
+        `;
+      } else {
+        query += `, 0 as distance_km, 1 as location_priority`;
+      }
+
+      query += `
         FROM providers p
         JOIN users u ON p.user_id = u.id
         JOIN provider_services ps ON p.id = ps.provider_id
         JOIN services s ON ps.service_id = s.id
         WHERE ps.service_id = ?
           AND ps.is_active = true
-          -- AND p.is_verified = true
-          AND p.lat IS NOT NULL
-          AND p.lng IS NOT NULL
       `;
 
-      const queryParams: any[] = [
-        validated.lat,
-        validated.lng,
-        validated.lat,
-        district || '',
-        division || '',
-        validated.service,
-      ];
+      const queryParams: any[] = [];
 
-      // Filter by distance radius (removed strict district filter to allow area-based search)
-      query += ` HAVING distance_km < ? ORDER BY location_priority ASC, p.rating DESC, distance_km ASC LIMIT 20`;
-      queryParams.push(validated.radius);
+      if (params.lat && params.lng) {
+        queryParams.push(params.lat, params.lng, params.lat, district || '', division || '');
+      }
+
+      queryParams.push(params.service);
+
+      // Strict Area Filtering if 'area' is provided
+      if (area) {
+        // We filter providers whose address contains the area name (Bangla)
+        // OR if their district matches the area
+        query += ` AND (p.address LIKE ? OR p.district LIKE ?)`;
+        queryParams.push(`%${area}%`, `%${area}%`);
+      }
+
+      // Filter by distance if location provided (as a secondary check or for sorting)
+      if (params.lat && params.lng) {
+        // If strict area is used, we might relax radius or keep it. 
+        // Let's keep radius but maybe increase it if area is matched? 
+        // For now, let's just use radius as a boundary.
+        query += ` HAVING distance_km < ? ORDER BY location_priority ASC, p.rating DESC, distance_km ASC LIMIT 20`;
+        queryParams.push(params.radius);
+      } else {
+        // If no location, just sort by rating (Top Providers)
+        query += ` ORDER BY p.rating DESC, p.jobs_done DESC LIMIT 10`;
+      }
 
       const [rows] = await sql.execute(query, queryParams);
 

@@ -7,14 +7,14 @@ export async function GET(
 ) {
   try {
     const providerId = parseInt(params.id, 10);
-    
+
     if (isNaN(providerId)) {
       return NextResponse.json(
         { error: 'Invalid provider ID' },
         { status: 400 }
       );
     }
-    
+
     // Get provider details
     const providerResult = await sql.query(`
       SELECT 
@@ -24,16 +24,16 @@ export async function GET(
       JOIN users u ON p.user_id = u.id
       WHERE p.id = ?
     `, [providerId]);
-    
+
     if (providerResult.rows.length === 0) {
       return NextResponse.json(
         { error: 'Provider not found' },
         { status: 404 }
       );
     }
-    
+
     const provider = providerResult.rows[0];
-    
+
     // Get provider services
     const servicesResult = await sql.query(`
       SELECT 
@@ -45,7 +45,7 @@ export async function GET(
       WHERE ps.provider_id = ? AND ps.is_active = true
       ORDER BY s.name
     `, [providerId]);
-    
+
     // Get recent reviews
     const reviewsResult = await sql.query(`
       SELECT 
@@ -59,7 +59,7 @@ export async function GET(
       ORDER BY r.created_at DESC
       LIMIT 10
     `, [providerId]);
-    
+
     return NextResponse.json({
       provider: {
         id: provider.id,
@@ -71,8 +71,10 @@ export async function GET(
         lat: provider.lat,
         lng: provider.lng,
         address: provider.address,
+        profilePicture: provider.profile_picture,
         isVerified: provider.is_verified,
         createdAt: provider.created_at,
+        coverImage: provider.cover_image,
       },
       services: servicesResult.rows.map(row => ({
         id: row.id,
@@ -92,7 +94,7 @@ export async function GET(
         createdAt: row.created_at,
       })),
     });
-    
+
   } catch (error) {
     console.error('Get provider error:', error);
     return NextResponse.json(

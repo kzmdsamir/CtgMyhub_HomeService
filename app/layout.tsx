@@ -5,11 +5,13 @@ import { Providers } from './providers';
 import Header from '@/components/shared/Header';
 import Footer from '@/components/shared/Footer';
 
+import ChatWidget from '@/components/chat/ChatWidget';
+
 const inter = Inter({ subsets: ['latin'] });
 
 export const metadata: Metadata = {
-  title: 'Service Marketplace - Find Trusted Local Providers',
-  description: 'Connect with verified service providers in your area',
+  title: 'MyCtgHub - Chittagong Service Marketplace',
+  description: 'Connect with verified service providers in Chittagong',
 };
 
 export default function RootLayout({
@@ -27,6 +29,7 @@ export default function RootLayout({
               {children}
             </main>
             <Footer />
+            <ChatWidget />
           </div>
         </Providers>
       </body>

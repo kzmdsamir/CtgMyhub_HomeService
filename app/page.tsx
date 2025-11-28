@@ -81,7 +81,7 @@ export default async function Home() {
             { name: 'Cleaning', dbName: 'হোম ক্লিনিং', icon: '/midea/live_icon/icon_service_cleaning.mp4', scale: 'scale-110' },
             { name: 'Plumbing', dbName: 'প্লাম্বার', icon: '/midea/live_icon/icon_service_plumbing.mp4', scale: 'scale-100' },
           ].map((item) => {
-            const service = services.find((s: any) => s.name === item.dbName);
+            const service = services.find((s: any) => s.name === item.name);
             return (
               <Link
                 key={item.name}
