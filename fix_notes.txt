@@ -1,0 +1,4 @@
+after singing up new account it must be redirected to home page
+in sign up page when user put ther number with out adding ther country code like +880 it show a invaild error fix this without and with country code both type alloweed fix this probolem
+booking provider is not showing any conformation message fix this probolem it must show a conformation of booking like you booking is donw show a popp suscces message
+make more crative welcome messgae how can i help you message reply button on ai chat bot of site

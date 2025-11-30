@@ -33,7 +33,7 @@ export default function AdminSidebar({ mobileOpen, setMobileOpen }: { mobileOpen
         ${mobileOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}
       `}>
                 <div className="mb-8 flex items-center justify-between">
-                    <div>
+                    <div className="md:hidden">
                         <h1 className="text-2xl font-bold bg-gradient-to-r from-brand-primary to-brand-secondary bg-clip-text text-transparent">
                             MyCtgHub
                         </h1>
@@ -57,8 +57,8 @@ export default function AdminSidebar({ mobileOpen, setMobileOpen }: { mobileOpen
                                         href={item.path}
                                         onClick={() => setMobileOpen(false)}
                                         className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 group ${isActive
-                                                ? 'bg-brand-primary text-white shadow-lg shadow-brand-primary/30'
-                                                : 'text-gray-600 hover:bg-gray-50 hover:text-brand-primary'
+                                            ? 'bg-brand-primary text-white shadow-lg shadow-brand-primary/30'
+                                            : 'text-gray-600 hover:bg-gray-50 hover:text-brand-primary'
                                             }`}
                                     >
                                         <span className={`text-xl transition-transform duration-200 ${isActive ? 'scale-110' : 'group-hover:scale-110'}`}>
