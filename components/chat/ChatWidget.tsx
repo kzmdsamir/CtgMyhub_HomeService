@@ -23,7 +23,13 @@ export default function ChatWidget() {
     const [messages, setMessages] = useState<Message[]>([
         {
             id: '1',
-            text: 'আসসালামু আলাইকুম! MyCtgHub এ আপনাকে স্বাগতম। আমি আপনার কি সেবা করতে পারি?',
+            text: '🙏 আসসালামু আলাইকুম! MyCtgHub এ স্বাগতম!',
+            sender: 'bot',
+            timestamp: new Date(),
+        },
+        {
+            id: '2',
+            text: 'আমি আপনার ডিজিটাল সহকারী। চট্টগ্রামের সেরা সার্ভিস প্রদানকারীদের খুঁজে পেতে আমি সাহায্য করব।\n\n✨ কিভাবে সেবা দিতে পারি?',
             sender: 'bot',
             timestamp: new Date(),
         },
@@ -33,10 +39,12 @@ export default function ChatWidget() {
     const messagesEndRef = useRef<HTMLDivElement>(null);
 
     const quickReplies: QuickReply[] = [
-        { label: '🔥 জনপ্রিয় সেবা', value: 'popular services' },
-        { label: '🔧 প্লাম্বার লাগবে', value: 'need plumber' },
-        { label: '❄️ এসি সার্ভিস', value: 'ac service' },
-        { label: '💰 খরচ কেমন?', value: 'pricing' },
+        { label: '🏠 গৃহস্থালী সেবা', value: 'home services' },
+        { label: '⚡ জরুরি সাহায্য', value: 'emergency service' },
+        { label: '💡 সকল সেবা দেখুন', value: 'show all services' },
+        { label: '🎯 কাছাকাছি খুঁজুন', value: 'find near me' },
+        { label: '💰 মূল্য তালিকা', value: 'pricing info' },
+        { label: '📞 সাপোর্ট টিম', value: 'contact support' },
     ];
 
     const scrollToBottom = () => {

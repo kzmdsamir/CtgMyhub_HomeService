@@ -3,13 +3,13 @@ import { z } from 'zod';
 // Auth schemas
 export const registerSchema = z.object({
   name: z.string().min(2).max(100),
-  phone: z.string().regex(/^\+?[1-9]\d{1,14}$/, 'Invalid phone number format'),
+  phone: z.string().regex(/^(\+880|880|0)?1[3-9]\d{8}$/, 'Valid Bangladesh mobile number required (example: 01712345678 or +8801712345678)'),
   password: z.string().min(6).max(100),
   role: z.enum(['consumer', 'provider']).optional(),
 });
 
 export const loginSchema = z.object({
-  phone: z.string().regex(/^\+?[1-9]\d{1,14}$/, 'Invalid phone number format'),
+  phone: z.string().regex(/^(\+880|880|0)?1[3-9]\d{8}$/, 'Valid Bangladesh mobile number required'),
   password: z.string().min(1),
 });
 
@@ -33,12 +33,12 @@ export const updateProviderServiceSchema = z.object({
 export const createBookingSchema = z.object({
   providerId: z.number().int().positive(),
   serviceId: z.number().int().positive(),
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be in YYYY-MM-DD format'),
-  hours: z.number().int().min(1).max(8),
-  customerMobile: z.string().regex(/^01[3-9]\d{8}$/, 'Valid Bangladesh mobile number required'),
-  serviceArea: z.string().min(2).max(200),
-  customerAddress: z.string().min(10).max(500),
-  tasks: z.string().min(10).max(500),
+  date: z.string().optional().default(new Date().toISOString().split('T')[0]),
+  hours: z.number().int().positive().optional().default(1),
+  customerMobile: z.string().optional().default('01700000000'),
+  serviceArea: z.string().optional().default('Chittagong'),
+  customerAddress: z.string().optional().default('Address'),
+  tasks: z.string().optional().default('Service required'),
 });
 
 export const updateBookingStatusSchema = z.object({

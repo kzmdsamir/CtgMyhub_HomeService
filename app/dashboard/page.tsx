@@ -3,7 +3,11 @@
 import { useEffect, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
+import DashboardHeader from '@/components/dashboard/DashboardHeader';
+import StatsGrid from '@/components/dashboard/StatsGrid';
+import ActivityChart from '@/components/dashboard/ActivityChart';
+import StatusDistribution from '@/components/dashboard/StatusDistribution';
+import RecentBookingsList from '@/components/dashboard/RecentBookingsList';
 
 interface Booking {
   id: number;
@@ -21,26 +25,26 @@ export default function Dashboard() {
   const router = useRouter();
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
-  
+
   useEffect(() => {
     if (status === 'unauthenticated') {
       router.push('/auth/login');
       return;
     }
-    
+
     if (status === 'authenticated') {
       fetchBookings();
     }
   }, [status, router]);
-  
+
   const fetchBookings = async () => {
     try {
       const response = await fetch('/api/bookings');
-      
+
       if (!response.ok) {
         throw new Error('Failed to fetch bookings');
       }
-      
+
       const data = await response.json();
       setBookings(data.bookings || []);
     } catch (error) {
@@ -49,68 +53,57 @@ export default function Dashboard() {
       setLoading(false);
     }
   };
-  
+
   if (status === 'loading' || loading) {
     return (
-      <div className="container mx-auto px-4 py-12 text-center">
-        <div className="text-text-white">Loading...</div>
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary"></div>
       </div>
     );
   }
-  
-  const userRole = (session?.user as any)?.role;
-  
+
+  const userRole = (session?.user as any)?.role || 'consumer';
+
+  // Calculate mock stats from real bookings (or use real stats if available later)
+  const stats = {
+    totalBookings: bookings.length,
+    activeBookings: bookings.filter(b => ['pending', 'confirmed', 'in_progress'].includes(b.status)).length,
+    completedBookings: bookings.filter(b => b.status === 'completed').length,
+    totalSpent: bookings.reduce((acc, curr) => acc + (Number(curr.totalAmount) || 0), 0),
+  };
+
+  // Transform bookings for the list component
+  const recentBookings = bookings.slice(0, 5).map(b => ({
+    id: b.id,
+    serviceName: b.serviceName,
+    providerName: b.providerName,
+    date: b.date,
+    amount: b.totalAmount,
+    status: b.status
+  }));
+
   return (
-    <div className="container mx-auto px-4 py-8">
-      <h1 className="text-4xl font-bold text-text-white mb-8">
-        {userRole === 'provider' ? 'Provider Dashboard' : 'My Bookings'}
-      </h1>
-      
-      {bookings.length === 0 ? (
-        <div className="card text-center py-12">
-          <p className="text-text-white opacity-75 mb-4">No bookings found.</p>
-          {userRole === 'consumer' && (
-            <Link href="/search" className="btn-primary inline-block">
-              Find a Provider
-            </Link>
-          )}
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {bookings.map((booking) => (
-            <Link
-              key={booking.id}
-              href={`/booking/${booking.id}`}
-              className="card hover:border-gold-accent transition-all cursor-pointer"
-            >
-              <div className="flex justify-between items-start mb-4">
-                <div>
-                  <h3 className="text-xl font-semibold text-text-white mb-2">
-                    {booking.serviceName}
-                  </h3>
-                  <p className="text-text-white opacity-75 text-sm">
-                    {userRole === 'consumer' ? 'Provider' : 'Customer'}: {booking.providerName}
-                  </p>
-                </div>
-                <span className={`px-3 py-1 rounded text-xs font-semibold ${
-                  booking.status === 'completed' ? 'bg-success-green/20 text-success-green' :
-                  booking.status === 'cancelled' ? 'bg-error-red/20 text-error-red' :
-                  booking.status === 'in_progress' ? 'bg-button-blue/20 text-button-blue' :
-                  'bg-divider-gray text-text-white'
-                }`}>
-                  {booking.status.replace('_', ' ').toUpperCase()}
-                </span>
-              </div>
-              
-              <div className="space-y-1 text-sm text-text-white opacity-75">
-                <p>Date: {new Date(booking.date).toLocaleDateString()}</p>
-                <p>Hours: {booking.hours}</p>
-                <p className="text-success-green font-semibold">৳{booking.totalAmount}</p>
-              </div>
-            </Link>
-          ))}
+    <div className="space-y-6">
+      <DashboardHeader
+        title={userRole === 'provider' ? 'Provider Dashboard' : 'My Dashboard'}
+        subtitle={`Welcome back, ${session?.user?.name || 'User'}`}
+        role={userRole}
+      />
+
+      <StatsGrid stats={stats} role={userRole} />
+
+      {userRole === 'provider' && (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="lg:col-span-2">
+            <ActivityChart />
+          </div>
+          <div>
+            <StatusDistribution />
+          </div>
         </div>
       )}
+
+      <RecentBookingsList bookings={recentBookings} role={userRole} />
     </div>
   );
 }

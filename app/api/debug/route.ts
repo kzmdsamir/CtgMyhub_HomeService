@@ -12,7 +12,7 @@ export async function GET() {
             services: services.rows,
             providerServices: providerServices.rows
         });
-    } catch (error) {
+    } catch (error: any) {
         return NextResponse.json({ error: error.message }, { status: 500 });
     }
 }

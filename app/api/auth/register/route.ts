@@ -6,31 +6,44 @@ import { sql } from '@/lib/db';
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    
+
     // Validate input
     const validatedData = registerSchema.parse(body);
-    
-    // Check if phone already exists
+
+    // Normalize phone number to international format (+880...)
+    let normalizedPhone = validatedData.phone;
+    if (normalizedPhone.startsWith('0')) {
+      // Remove leading 0 and add +880
+      normalizedPhone = '+880' + normalizedPhone.substring(1);
+    } else if (normalizedPhone.startsWith('880')) {
+      // Add + prefix
+      normalizedPhone = '+' + normalizedPhone;
+    } else if (!normalizedPhone.startsWith('+')) {
+      // No prefix at all, add +880
+      normalizedPhone = '+880' + normalizedPhone;
+    }
+
+    // Check if phone already exists (check normalized format)
     const existingUser = await sql.query(
       'SELECT id FROM users WHERE phone = ?',
-      [validatedData.phone]
+      [normalizedPhone]
     );
-    
+
     if (existingUser.rows.length > 0) {
       return NextResponse.json(
         { error: 'Phone number already registered' },
         { status: 400 }
       );
     }
-    
-    // Create user
+
+    // Create user with normalized phone
     const user = await createUser(
       validatedData.name,
-      validatedData.phone,
+      normalizedPhone,
       validatedData.password,
       validatedData.role || 'consumer'
     );
-    
+
     // If provider, create provider profile
     if (validatedData.role === 'provider') {
       await sql.query(
@@ -38,9 +51,10 @@ export async function POST(request: NextRequest) {
         [user.id]
       );
     }
-    
+
     return NextResponse.json({
       success: true,
+      autoLogin: true,
       user: {
         id: user.id,
         name: user.name,
@@ -48,7 +62,7 @@ export async function POST(request: NextRequest) {
         role: user.role,
       },
     });
-    
+
   } catch (error: any) {
     if (error.name === 'ZodError') {
       return NextResponse.json(
@@ -56,14 +70,14 @@ export async function POST(request: NextRequest) {
         { status: 400 }
       );
     }
-    
+
     console.error('Registration error:', error);
-    
+
     // Return more detailed error in development
-    const errorMessage = process.env.NODE_ENV === 'development' 
+    const errorMessage = process.env.NODE_ENV === 'development'
       ? error.message || 'Internal server error'
       : 'Internal server error';
-    
+
     return NextResponse.json(
       { error: errorMessage, details: error.stack },
       { status: 500 }

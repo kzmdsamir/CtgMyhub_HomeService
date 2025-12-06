@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { signIn } from 'next-auth/react';
 import Link from 'next/link';
 
 export default function RegisterPage() {
@@ -33,7 +34,20 @@ export default function RegisterPage() {
         throw new Error(data.error || 'Registration failed');
       }
 
-      router.push('/auth/login?registered=true');
+      // Auto-login the user after successful registration
+      const result = await signIn('credentials', {
+        phone,
+        password,
+        redirect: false,
+      });
+
+      if (result?.error) {
+        // Registration succeeded but login failed, redirect to login page
+        router.push('/auth/login?registered=true');
+      } else {
+        // Successfully logged in, redirect to home page
+        router.push('/');
+      }
     } catch (err: any) {
       setError(err.message);
     } finally {
@@ -74,7 +88,7 @@ export default function RegisterPage() {
               type="text"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              placeholder="+8801234567890"
+              placeholder="+8801712345678 or 01712345678"
               className="input"
               required
             />

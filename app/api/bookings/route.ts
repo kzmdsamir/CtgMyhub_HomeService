@@ -5,10 +5,12 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/nextauth';
 
 export async function POST(request: NextRequest) {
+  console.log('Booking API called');
   try {
     const session = await getServerSession(authOptions);
 
     if (!session || !session.user) {
+      console.log('Unauthorized access attempt');
       return NextResponse.json(
         { error: 'Unauthorized' },
         { status: 401 }
@@ -17,9 +19,11 @@ export async function POST(request: NextRequest) {
 
     const userId = parseInt((session.user as any).id, 10);
     const body = await request.json();
+    console.log('Booking request body:', body);
 
     // Validate input
     const validatedData = createBookingSchema.parse(body);
+    console.log('Validation successful');
 
     // Get service price
     const servicePriceResult = await sql.query(`
@@ -29,6 +33,7 @@ export async function POST(request: NextRequest) {
     `, [validatedData.providerId, validatedData.serviceId]);
 
     if (servicePriceResult.rows.length === 0) {
+      console.log('Service not found or inactive');
       return NextResponse.json(
         { error: 'Service not found for this provider' },
         { status: 404 }
@@ -48,6 +53,7 @@ export async function POST(request: NextRequest) {
     const totalAmount = parseFloat(servicePrice.price_per_hour) * validatedData.hours;
 
     // Create booking (MySQL doesn't support RETURNING)
+    console.log('Inserting booking into database...');
     await sql.query(`
       INSERT INTO bookings (
         user_id, provider_id, service_id, date, hours, tasks, 
@@ -75,6 +81,7 @@ export async function POST(request: NextRequest) {
     `, [userId, validatedData.providerId, validatedData.serviceId, validatedData.date]);
 
     const booking = bookingResult.rows[0];
+    console.log('Booking created:', booking.id);
 
     // Create transaction record (escrow)
     await sql.query(`
@@ -102,6 +109,7 @@ export async function POST(request: NextRequest) {
     });
 
   } catch (error: any) {
+    console.error('Booking creation error:', error);
     if (error.name === 'ZodError') {
       return NextResponse.json(
         { error: 'Validation error', details: error.errors },
@@ -109,7 +117,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    console.error('Booking creation error:', error);
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 }

@@ -41,19 +41,19 @@ export default function BookingPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [processing, setProcessing] = useState(false);
-  
+
   useEffect(() => {
     fetchBooking();
   }, [bookingId]);
-  
+
   const fetchBooking = async () => {
     try {
       const response = await fetch(`/api/bookings/${bookingId}`);
-      
+
       if (!response.ok) {
         throw new Error('Failed to fetch booking');
       }
-      
+
       const result = await response.json();
       setData(result);
     } catch (err: any) {
@@ -62,10 +62,10 @@ export default function BookingPage() {
       setLoading(false);
     }
   };
-  
+
   const handlePayment = async () => {
     if (!data) return;
-    
+
     setProcessing(true);
     try {
       const response = await fetch('/api/payments/initiate', {
@@ -76,11 +76,11 @@ export default function BookingPage() {
           paymentMethod: 'bkash', // Default to bKash
         }),
       });
-      
+
       if (!response.ok) {
         throw new Error('Failed to initiate payment');
       }
-      
+
       const result = await response.json();
       // In production, redirect to payment URL
       alert(`Payment initiated. Transaction ID: ${result.transactionId}`);
@@ -91,10 +91,10 @@ export default function BookingPage() {
       setProcessing(false);
     }
   };
-  
+
   const handleStatusUpdate = async (newStatus: string) => {
     if (!data) return;
-    
+
     setProcessing(true);
     try {
       const response = await fetch(`/api/bookings/${bookingId}/status`, {
@@ -102,11 +102,11 @@ export default function BookingPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status: newStatus }),
       });
-      
+
       if (!response.ok) {
         throw new Error('Failed to update status');
       }
-      
+
       fetchBooking();
     } catch (err: any) {
       alert(err.message);
@@ -114,7 +114,7 @@ export default function BookingPage() {
       setProcessing(false);
     }
   };
-  
+
   if (loading) {
     return (
       <div className="container mx-auto px-4 py-12 text-center">
@@ -122,7 +122,7 @@ export default function BookingPage() {
       </div>
     );
   }
-  
+
   if (error || !data) {
     return (
       <div className="container mx-auto px-4 py-12">
@@ -132,28 +132,27 @@ export default function BookingPage() {
       </div>
     );
   }
-  
+
   const booking = data.booking;
   const isProvider = (session?.user as any)?.role === 'provider';
   const isConsumer = (session?.user as any)?.role === 'consumer';
   const isAdmin = (session?.user as any)?.role === 'admin';
-  
+
   return (
     <div className="container mx-auto px-4 py-8">
       <div className="max-w-4xl mx-auto">
         <div className="card mb-6">
           <div className="flex items-center justify-between mb-6">
             <h1 className="text-3xl font-bold text-text-white">Booking Details</h1>
-            <span className={`px-4 py-2 rounded-lg font-semibold ${
-              booking.status === 'completed' ? 'bg-success-green/20 text-success-green' :
-              booking.status === 'cancelled' ? 'bg-error-red/20 text-error-red' :
-              booking.status === 'in_progress' ? 'bg-button-blue/20 text-button-blue' :
-              'bg-divider-gray text-text-white'
-            }`}>
+            <span className={`px-4 py-2 rounded-lg font-semibold ${booking.status === 'completed' ? 'bg-success-green/20 text-success-green' :
+                booking.status === 'cancelled' ? 'bg-error-red/20 text-error-red' :
+                  booking.status === 'in_progress' ? 'bg-button-blue/20 text-button-blue' :
+                    'bg-divider-gray text-text-white'
+              }`}>
               {booking.status.replace('_', ' ').toUpperCase()}
             </span>
           </div>
-          
+
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
               <h2 className="text-xl font-semibold text-text-white mb-4">Service Information</h2>
@@ -164,7 +163,7 @@ export default function BookingPage() {
                 <p><span className="opacity-75">Total Amount:</span> <span className="font-semibold text-success-green">৳{booking.totalAmount}</span></p>
               </div>
             </div>
-            
+
             <div>
               <h2 className="text-xl font-semibold text-text-white mb-4">
                 {isProvider ? 'Consumer' : 'Provider'} Information
@@ -188,12 +187,12 @@ export default function BookingPage() {
               </div>
             </div>
           </div>
-          
+
           <div className="mt-6">
             <h2 className="text-xl font-semibold text-text-white mb-2">Tasks</h2>
             <p className="text-text-white opacity-75">{booking.tasks}</p>
           </div>
-          
+
           {booking.paymentStatus && (
             <div className="mt-6 p-4 bg-card-dark border border-divider-gray rounded-lg">
               <h2 className="text-xl font-semibold text-text-white mb-2">Payment Status</h2>
@@ -209,7 +208,7 @@ export default function BookingPage() {
               )}
             </div>
           )}
-          
+
           {booking.reviewRating && (
             <div className="mt-6 p-4 bg-card-dark border border-divider-gray rounded-lg">
               <h2 className="text-xl font-semibold text-text-white mb-2">Review</h2>
@@ -219,7 +218,7 @@ export default function BookingPage() {
               )}
             </div>
           )}
-          
+
           {isConsumer && booking.status === 'completed' && !booking.reviewRating && (
             <div className="mt-6 p-4 bg-card-dark border border-divider-gray rounded-lg">
               <h2 className="text-xl font-semibold text-text-white mb-4">Leave a Review</h2>
@@ -232,7 +231,7 @@ export default function BookingPage() {
             </div>
           )}
         </div>
-        
+
         {/* Action Buttons */}
         <div className="card">
           <h2 className="text-xl font-semibold text-text-white mb-4">Actions</h2>
@@ -246,7 +245,7 @@ export default function BookingPage() {
                 {processing ? 'Processing...' : 'Make Payment'}
               </button>
             )}
-            
+
             {isProvider && booking.status === 'requested' && (
               <>
                 <button
@@ -265,7 +264,7 @@ export default function BookingPage() {
                 </button>
               </>
             )}
-            
+
             {isProvider && booking.status === 'accepted' && (
               <button
                 onClick={() => handleStatusUpdate('in_progress')}
@@ -275,7 +274,7 @@ export default function BookingPage() {
                 Start Service
               </button>
             )}
-            
+
             {isProvider && booking.status === 'in_progress' && (
               <button
                 onClick={() => handleStatusUpdate('completed')}
@@ -285,7 +284,7 @@ export default function BookingPage() {
                 Mark as Completed
               </button>
             )}
-            
+
             {isConsumer && booking.status === 'requested' && (
               <button
                 onClick={() => handleStatusUpdate('cancelled')}
@@ -295,7 +294,17 @@ export default function BookingPage() {
                 Cancel Booking
               </button>
             )}
-            
+
+            {/* Message Button - Show for accepted bookings */}
+            {booking.status === 'accepted' && (
+              <button
+                onClick={() => router.push(`/dashboard/messages?bookingId=${booking.id}`)}
+                className="btn-primary bg-blue-600 hover:bg-blue-700"
+              >
+                {isProvider ? 'Message Customer' : 'Message Provider'}
+              </button>
+            )}
+
             <button
               onClick={() => router.push(`/provider/${booking.providerId}`)}
               className="btn-secondary"

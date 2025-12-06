@@ -468,7 +468,10 @@ export default function ProviderPage() {
                     serviceId={selectedServiceData.serviceId}
                     pricePerHour={selectedServiceData.pricePerHour}
                     minHours={selectedServiceData.minHours}
-                    onSuccess={() => setIsMobileBookingOpen(false)}
+                    onSuccess={() => {
+                      setIsMobileBookingOpen(false);
+                      window.location.href = '/dashboard'; // Force redirect
+                    }}
                   />
                 ) : (
                   <div className="text-center py-10">
