@@ -138,6 +138,8 @@ export default function BookingPage() {
   const isConsumer = (session?.user as any)?.role === 'consumer';
   const isAdmin = (session?.user as any)?.role === 'admin';
 
+
+
   return (
     <div className="container mx-auto px-4 py-8">
       <div className="max-w-4xl mx-auto">
@@ -145,9 +147,9 @@ export default function BookingPage() {
           <div className="flex items-center justify-between mb-6">
             <h1 className="text-3xl font-bold text-text-white">Booking Details</h1>
             <span className={`px-4 py-2 rounded-lg font-semibold ${booking.status === 'completed' ? 'bg-success-green/20 text-success-green' :
-                booking.status === 'cancelled' ? 'bg-error-red/20 text-error-red' :
-                  booking.status === 'in_progress' ? 'bg-button-blue/20 text-button-blue' :
-                    'bg-divider-gray text-text-white'
+              booking.status === 'cancelled' ? 'bg-error-red/20 text-error-red' :
+                booking.status === 'in_progress' ? 'bg-button-blue/20 text-button-blue' :
+                  'bg-divider-gray text-text-white'
               }`}>
               {booking.status.replace('_', ' ').toUpperCase()}
             </span>

@@ -1,0 +1,13 @@
+[2025-12-07T10:50:05.645Z] Starting review submission 
+[2025-12-07T10:50:05.648Z] Review payload {
+  "bookingId": 8,
+  "rating": 5,
+  "comment": "Fixed triggers!"
+}
+[2025-12-07T10:50:05.650Z] Inserting review... 
+[2025-12-07T10:50:05.668Z] Review inserted. Calculating provider stats... 
+[2025-12-07T10:50:05.669Z] Stats calculated {
+  "count": 1,
+  "avg_rating": "5.0000"
+}
+[2025-12-07T10:50:05.671Z] Provider stats updated. 
