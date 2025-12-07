@@ -63,10 +63,15 @@ export async function GET(req: Request) {
         b.total_amount as total_price,
         b.created_at,
         u.name as customer_name,
-        s.name as service_name
+        u.phone as customer_phone,
+        s.name as service_name,
+        p.id as provider_id,
+        pu.name as provider_name
       FROM bookings b
       JOIN users u ON b.user_id = u.id
       JOIN services s ON b.service_id = s.id
+      JOIN providers p ON b.provider_id = p.id
+      JOIN users pu ON p.user_id = pu.id
       ORDER BY b.created_at DESC
       LIMIT 10
     `);
