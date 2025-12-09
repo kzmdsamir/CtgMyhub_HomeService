@@ -8,6 +8,7 @@ import StatsGrid from '@/components/dashboard/StatsGrid';
 import ActivityChart from '@/components/dashboard/ActivityChart';
 import StatusDistribution from '@/components/dashboard/StatusDistribution';
 import RecentBookingsList from '@/components/dashboard/RecentBookingsList';
+import { UnreadMessagesProvider } from '@/contexts/UnreadMessagesContext';
 
 interface Booking {
   id: number;
@@ -83,28 +84,30 @@ export default function Dashboard() {
   }));
 
   return (
-    <div className="space-y-6">
-      <DashboardHeader
-        title={userRole === 'provider' ? 'Provider Dashboard' : 'My Dashboard'}
-        subtitle={`Welcome back, ${session?.user?.name || 'User'}`}
-        role={userRole}
-      />
+    <UnreadMessagesProvider>
+      <div className="space-y-6">
+        <DashboardHeader
+          title={userRole === 'provider' ? 'Provider Dashboard' : 'My Dashboard'}
+          subtitle={`Welcome back, ${session?.user?.name || 'User'}`}
+          role={userRole}
+        />
 
-      <StatsGrid stats={stats} role={userRole} />
+        <StatsGrid stats={stats} role={userRole} />
 
-      {userRole === 'provider' && (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="lg:col-span-2">
-            <ActivityChart />
+        {userRole === 'provider' && (
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div className="lg:col-span-2">
+              <ActivityChart />
+            </div>
+            <div>
+              <StatusDistribution />
+            </div>
           </div>
-          <div>
-            <StatusDistribution />
-          </div>
-        </div>
-      )}
+        )}
 
-      <RecentBookingsList bookings={recentBookings} role={userRole} />
-    </div>
+        <RecentBookingsList bookings={recentBookings} role={userRole} />
+      </div>
+    </UnreadMessagesProvider>
   );
 }
 

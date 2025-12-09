@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import Link from 'next/link';
 import ProviderStatsCards from '@/components/admin/ProviderStatsCards';
-import ProviderDetailModal from '@/components/admin/ProviderDetailModal';
 
 interface Provider {
     id: number;
@@ -35,8 +35,6 @@ export default function AdminProvidersPage() {
     const [filterStatus, setFilterStatus] = useState<'all' | 'verified' | 'pending'>('all');
     const [sortBy, setSortBy] = useState<'name' | 'rating' | 'jobs' | 'revenue' | 'date'>('date');
     const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
-    const [selectedProvider, setSelectedProvider] = useState<number | null>(null);
-    const [showDetailModal, setShowDetailModal] = useState(false);
     const [actionLoading, setActionLoading] = useState<number | null>(null);
 
     useEffect(() => {
@@ -355,15 +353,12 @@ export default function AdminProvidersPage() {
                                 </div>
 
                                 <div className="flex items-center justify-between gap-3 pt-3 border-t border-gray-100">
-                                    <button
-                                        onClick={() => {
-                                            setSelectedProvider(provider.id);
-                                            setShowDetailModal(true);
-                                        }}
-                                        className="flex-1 py-2 text-sm font-medium text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors"
+                                    <Link
+                                        href={`/dashboard/admin/providers/${provider.id}`}
+                                        className="flex-1 py-2 text-center text-sm font-medium text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors"
                                     >
                                         বিস্তারিত
-                                    </button>
+                                    </Link>
                                     <div className="flex gap-2">
                                         <button
                                             onClick={() => handleVerifyToggle(provider.id, provider.is_verified)}
@@ -500,11 +495,8 @@ export default function AdminProvidersPage() {
                                             {/* Actions */}
                                             <td className="py-5 px-6 text-right">
                                                 <div className="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                                                    <button
-                                                        onClick={() => {
-                                                            setSelectedProvider(provider.id);
-                                                            setShowDetailModal(true);
-                                                        }}
+                                                    <Link
+                                                        href={`/dashboard/admin/providers/${provider.id}`}
                                                         className="p-2 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-all"
                                                         title="বিস্তারিত দেখুন"
                                                     >
@@ -512,7 +504,7 @@ export default function AdminProvidersPage() {
                                                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                                                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                                                         </svg>
-                                                    </button>
+                                                    </Link>
 
                                                     <button
                                                         onClick={() => handleVerifyToggle(provider.id, provider.is_verified)}
@@ -561,16 +553,7 @@ export default function AdminProvidersPage() {
                 </div>
             </motion.div>
 
-            {/* Provider Detail Modal */}
-            <ProviderDetailModal
-                providerId={selectedProvider}
-                isOpen={showDetailModal}
-                onClose={() => {
-                    setShowDetailModal(false);
-                    setSelectedProvider(null);
-                }}
-                onRefresh={fetchProviders}
-            />
+
         </div>
     );
 }

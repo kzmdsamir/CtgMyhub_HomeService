@@ -18,6 +18,8 @@ export async function GET(
         }
 
         const providerId = params.id;
+        console.log('API Request for Provider details. ID:', providerId);
+        console.log('Session user:', session?.user);
 
         // Fetch detailed provider information
         const providerResult = await sql.query(`
@@ -30,6 +32,8 @@ export async function GET(
             JOIN users u ON p.user_id = u.id
             WHERE p.id = $1
         `, [providerId]);
+
+        console.log('Provider query result rows:', providerResult.rows.length);
 
         if (providerResult.rows.length === 0) {
             return NextResponse.json(

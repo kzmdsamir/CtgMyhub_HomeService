@@ -5,6 +5,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import RatingStars from '@/components/ui/RatingStars';
 import ReviewForm from '@/components/reviews/ReviewForm';
+import ChatWindow from '@/components/chat/ChatWindow';
 
 interface BookingData {
   booking: {
@@ -315,6 +316,17 @@ export default function BookingPage() {
             </button>
           </div>
         </div>
+
+        {/* Chat Section */}
+        {['accepted', 'in_progress'].includes(booking.status) && (
+          <div className="card mt-6">
+            <ChatWindow
+              bookingId={booking.id}
+              providerName={isProvider ? booking.consumerName : booking.providerName}
+              className="h-[500px]"
+            />
+          </div>
+        )}
       </div>
     </div>
   );
