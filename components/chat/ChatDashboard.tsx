@@ -5,6 +5,7 @@ import { useSession } from 'next-auth/react';
 import { useSearchParams } from 'next/navigation';
 import ChatWindow from './ChatWindow';
 import { format } from 'date-fns';
+import { UnreadBadge } from '@/contexts/UnreadMessagesContext';
 
 interface BookingPreview {
     id: number;
@@ -92,15 +93,18 @@ export default function ChatDashboard() {
                                             }`}
                                     >
                                         <div className="flex justify-between items-start mb-1">
-                                            <h3 className="font-medium text-gray-900">{booking.serviceName}</h3>
+                                            <div className="flex items-center gap-2">
+                                                <h3 className="font-medium text-gray-900">{booking.serviceName}</h3>
+                                                <UnreadBadge bookingId={booking.id} />
+                                            </div>
                                             <span className="text-xs text-gray-400">
                                                 {format(new Date(booking.date), 'MMM d')}
                                             </span>
                                         </div>
                                         <p className="text-sm text-gray-600 truncate">{otherName}</p>
                                         <span className={`text-xs px-2 py-0.5 rounded-full mt-2 inline-block ${booking.status === 'completed' ? 'bg-green-100 text-green-700' :
-                                                booking.status === 'accepted' || booking.status === 'in_progress' ? 'bg-blue-100 text-blue-700' :
-                                                    'bg-gray-100 text-gray-600'
+                                            booking.status === 'accepted' || booking.status === 'in_progress' ? 'bg-blue-100 text-blue-700' :
+                                                'bg-gray-100 text-gray-600'
                                             }`}>
                                             {booking.status}
                                         </span>

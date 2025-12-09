@@ -44,18 +44,32 @@ export function UnreadMessagesProvider({ children }: { children: ReactNode }) {
         const socketInstance = getSocket(currentUserId.toString());
 
         const onMessage = (message: any) => {
-            if (message.sender_id === currentUserId || message.senderId === currentUserId) return;
+            console.log('📬 Unread context received message:', message);
+
+            if (message.sender_id === currentUserId || message.senderId === currentUserId) {
+                console.log('⏭️  Skipping own message');
+                return;
+            }
 
             const bookingId = message.booking_id || message.bookingId;
-            if (!bookingId) return;
+            if (!bookingId) {
+                console.log('⚠️  No booking ID in message');
+                return;
+            }
 
-            setUnreadCounts(prev => ({
-                ...prev,
-                [bookingId]: (prev[bookingId] || 0) + 1
-            }));
+            console.log(`📊 Incrementing unread for booking ${bookingId}`);
+            setUnreadCounts(prev => {
+                const newCounts = {
+                    ...prev,
+                    [bookingId]: (prev[bookingId] || 0) + 1
+                };
+                console.log('📊 New unread counts:', newCounts);
+                return newCounts;
+            });
         };
 
         socketInstance.on('message:receive', onMessage);
+        console.log('👂 Unread context listening for messages');
 
         return () => {
             socketInstance.off('message:receive', onMessage);

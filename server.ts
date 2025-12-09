@@ -43,7 +43,16 @@ app.prepare().then(() => {
     });
 
     io.on('connection', (socket) => {
-        console.log('✅ Connected:', socket.data.user?.name);
+        const userId = socket.data.user?.id;
+        const userName = socket.data.user?.name;
+
+        console.log('✅ Connected:', userName);
+
+        // Automatically join user-specific room for unread notifications
+        if (userId) {
+            socket.join(`user_${userId}`);
+            console.log(`👤 User ${userId} joined room user_${userId}`);
+        }
 
         socket.on('join_room', async (bookingId: string) => {
             socket.join(bookingId);
@@ -77,7 +86,21 @@ app.prepare().then(() => {
                     created_at: createdAt.toISOString()
                 };
 
+                // Emit to booking room for active chat participants
                 io.to(bookingId).emit('message:receive', message);
+
+                // Also emit to recipient's user socket for unread badge tracking
+                // Get booking details to find recipient
+                const bookingResult = await sql.query('SELECT consumer_id, provider_id FROM bookings WHERE id = ?', [parseInt(bookingId)]);
+                if (bookingResult.rows[0]) {
+                    const recipientId = senderId === bookingResult.rows[0].consumer_id
+                        ? bookingResult.rows[0].provider_id
+                        : bookingResult.rows[0].consumer_id;
+
+                    // Emit to recipient's user socket
+                    io.to(`user_${recipientId}`).emit('message:receive', message);
+                    console.log(`📨 Sent unread notification to user_${recipientId} for booking ${bookingId}`);
+                }
             } catch (err) {
                 console.error('Message error:', err);
                 socket.emit('error', { message: 'Failed to send message' });
