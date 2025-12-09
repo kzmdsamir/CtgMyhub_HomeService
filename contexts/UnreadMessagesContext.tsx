@@ -19,11 +19,14 @@ const UnreadContext = createContext<UnreadContextType | undefined>(undefined);
 
 let socket: Socket | null = null;
 
-const getSocket = () => {
+const getSocket = (userId: string) => {
     if (!socket) {
         socket = io({
             path: '/api/socket',
             autoConnect: true,
+            auth: {
+                userId: userId
+            }
         });
     }
     return socket;
@@ -38,16 +41,14 @@ export function UnreadMessagesProvider({ children }: { children: ReactNode }) {
     useEffect(() => {
         if (!currentUserId) return;
 
-        const socketInstance = getSocket();
+        const socketInstance = getSocket(currentUserId.toString());
 
         const onMessage = (message: any) => {
-            // Don't count our own messages
             if (message.sender_id === currentUserId || message.senderId === currentUserId) return;
 
             const bookingId = message.booking_id || message.bookingId;
             if (!bookingId) return;
 
-            console.log('Incrementing unread for booking:', bookingId);
             setUnreadCounts(prev => ({
                 ...prev,
                 [bookingId]: (prev[bookingId] || 0) + 1
@@ -62,7 +63,6 @@ export function UnreadMessagesProvider({ children }: { children: ReactNode }) {
     }, [currentUserId]);
 
     const markAsRead = (bookingId: number) => {
-        console.log('Marking booking as read:', bookingId);
         setUnreadCounts(prev => {
             const newCounts = { ...prev };
             delete newCounts[bookingId];
@@ -94,7 +94,6 @@ export function useUnreadMessages() {
     return context;
 }
 
-// Badge component to show unread count
 export function UnreadBadge({ bookingId, className = '' }: { bookingId: number; className?: string }) {
     const { unreadCounts } = useUnreadMessages();
     const count = unreadCounts[bookingId] || 0;
@@ -102,7 +101,7 @@ export function UnreadBadge({ bookingId, className = '' }: { bookingId: number; 
     if (count === 0) return null;
 
     return (
-        <span className={`inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 text-xs font-bold text-white bg-red-500 rounded-full ${className}`}>
+        <span className={`inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 text-[10px] font-bold text-white bg-red-500 rounded-full animate-pulse ${className}`}>
             {count > 99 ? '99+' : count}
         </span>
     );

@@ -6,6 +6,8 @@ import Header from '@/components/shared/Header';
 import Footer from '@/components/shared/Footer';
 
 import ChatWidget from '@/components/chat/ChatWidget';
+import MessageToast from '@/components/notifications/MessageToast';
+
 
 const inter = Inter({ subsets: ['latin'] });
 
@@ -30,8 +32,10 @@ export default function RootLayout({
             </main>
             <Footer />
             <ChatWidget />
+            <MessageToast />
           </div>
         </Providers>
+              
       </body>
     </html>
   );

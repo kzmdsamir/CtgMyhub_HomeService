@@ -4,7 +4,6 @@ import next from 'next';
 import { Server as SocketIOServer } from 'socket.io';
 import { sql } from './lib/db';
 import { randomUUID } from 'crypto';
-import jwt from 'jsonwebtoken';
 
 const dev = process.env.NODE_ENV !== 'production';
 const hostname = 'localhost';
@@ -17,31 +16,37 @@ app.prepare().then(() => {
     const httpServer = createServer(handler);
     const io = new SocketIOServer(httpServer, {
         path: '/api/socket',
-        cors: { origin: '*' }
+        cors: {
+            origin: '*',
+            credentials: true
+        }
     });
 
     io.use(async (socket, next) => {
         try {
-            const token = socket.handshake.auth.token || socket.handshake.headers.cookie?.match(/next-auth.session-token=([^;]+)/)?.[1];
+            const userId = socket.handshake.auth.userId;
 
-            if (!token) {
+            if (!userId) {
                 return next(new Error('Authentication required'));
             }
 
-            const decoded = jwt.verify(token, process.env.NEXTAUTH_SECRET!) as any;
-            socket.data.user = { id: decoded.id || decoded.sub, role: decoded.role };
+            // Fetch user name for this socket connection
+            const userResult = await sql.query('SELECT name FROM users WHERE id = ?', [userId]);
+            const userName = userResult.rows[0]?.name || 'User';
+
+            socket.data.user = { id: userId, name: userName };
             next();
         } catch (err) {
-            next(new Error('Invalid token'));
+            console.error('Socket auth error:', err);
+            next(new Error('Invalid authentication'));
         }
     });
 
     io.on('connection', (socket) => {
-        console.log('Client connected:', socket.id);
+        console.log('✅ Connected:', socket.data.user?.name);
 
         socket.on('join_room', async (bookingId: string) => {
             socket.join(bookingId);
-            console.log(`User ${socket.data.user?.id} joined room ${bookingId}`);
         });
 
         socket.on('leave_room', (bookingId: string) => {
@@ -51,6 +56,7 @@ app.prepare().then(() => {
         socket.on('message:send', async ({ bookingId, content, attachments }) => {
             try {
                 const senderId = parseInt(socket.data.user.id);
+                const senderName = socket.data.user.name;
                 const messageId = randomUUID();
                 const attachmentsJson = JSON.stringify(attachments || []);
                 const createdAt = new Date();
@@ -64,6 +70,7 @@ app.prepare().then(() => {
                     id: messageId,
                     booking_id: parseInt(bookingId),
                     sender_id: senderId,
+                    senderName: senderName,
                     content,
                     attachments: attachments || [],
                     status: 'sent',
@@ -72,32 +79,18 @@ app.prepare().then(() => {
 
                 io.to(bookingId).emit('message:receive', message);
             } catch (err) {
-                console.error('Message send error:', err);
+                console.error('Message error:', err);
                 socket.emit('error', { message: 'Failed to send message' });
             }
         });
 
-        socket.on('typing:start', (bookingId: string) => {
-            socket.to(bookingId).emit('typing:start', {
-                bookingId,
-                userId: parseInt(socket.data.user.id)
-            });
-        });
-
-        socket.on('typing:stop', (bookingId: string) => {
-            socket.to(bookingId).emit('typing:stop', {
-                bookingId,
-                userId: parseInt(socket.data.user.id)
-            });
-        });
-
         socket.on('disconnect', () => {
-            console.log('Client disconnected:', socket.id);
+            console.log('Disconnected:', socket.data.user?.name);
         });
     });
 
     httpServer.listen(port, () => {
         console.log(`> Server running on http://${hostname}:${port}`);
-        console.log(`> Socket.IO ready on path: /api/socket`);
+        console.log(`> Socket.IO ready`);
     });
 });

@@ -3,7 +3,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { useSession } from 'next-auth/react';
 import { io, Socket } from 'socket.io-client';
-import { getCookie } from 'cookies-next';
 import MessageBubble from './MessageBubble';
 import ChatInput from './ChatInput';
 
@@ -28,11 +27,8 @@ interface ChatWindowProps {
 
 let socket: Socket | null = null;
 
-const getSocket = () => {
+const getSocket = (userId: string) => {
     if (!socket) {
-        // Get session token from cookies
-        const sessionToken = getCookie('next-auth.session-token') || getCookie('__Secure-next-auth.session-token');
-
         socket = io({
             path: '/api/socket',
             autoConnect: true,
@@ -40,7 +36,7 @@ const getSocket = () => {
             reconnectionDelay: 1000,
             reconnectionAttempts: 10,
             auth: {
-                token: sessionToken
+                userId: userId
             }
         });
     }
@@ -53,14 +49,11 @@ export default function ChatWindow({ bookingId, providerName, className = '', in
     const [isConnected, setIsConnected] = useState(false);
     const [participantName, setParticipantName] = useState(providerName || 'Loading...');
     const [serviceName, setServiceName] = useState('');
-    const [connectionError, setConnectionError] = useState('');
     const messagesEndRef = useRef<HTMLDivElement>(null);
     const processedMessageIds = useRef<Set<string>>(new Set(initialMessages.map(m => m.id)));
 
     const currentUserId = session?.user ? parseInt((session.user as any).id) : null;
     const currentUserRole = (session?.user as any)?.role;
-
-    console.log('ChatWindow mounted', { bookingId, currentUserId, currentUserRole });
 
     // Fetch booking details
     useEffect(() => {
@@ -86,37 +79,30 @@ export default function ChatWindow({ bookingId, providerName, className = '', in
     // Socket connection
     useEffect(() => {
         if (!session?.user || !currentUserId) {
-            console.log('No session, skipping socket setup');
             return;
         }
 
-        console.log('Setting up socket connection for booking', bookingId);
-        const socketInstance = getSocket();
+        const socketInstance = getSocket(currentUserId.toString());
 
         const onConnect = () => {
             console.log('✅ Socket CONNECTED');
             setIsConnected(true);
-            setConnectionError('');
             socketInstance.emit('join_room', bookingId.toString());
-            console.log('Joined room:', bookingId);
         };
 
-        const onDisconnect = (reason: string) => {
-            console.log('❌ Socket DISCONNECTED:', reason);
+        const onDisconnect = () => {
+            console.log('Socket disconnected');
             setIsConnected(false);
-            setConnectionError(`Disconnected: ${reason}`);
         };
 
         const onConnectError = (error: Error) => {
-            console.error('❌ Socket CONNECTION ERROR:', error);
+            console.error('Socket connection error:', error.message);
             setIsConnected(false);
-            setConnectionError(`Connection error: ${error.message}`);
         };
 
         const onMessage = (message: any) => {
-            console.log('📨 Received message via socket:', message);
+            console.log('📨 Received message:', message.id);
 
-            // Normalize message structure
             const normalizedMessage: ChatMessage = {
                 id: message.id,
                 senderId: message.sender_id || message.senderId,
@@ -127,17 +113,11 @@ export default function ChatWindow({ bookingId, providerName, className = '', in
             };
 
             if (processedMessageIds.current.has(normalizedMessage.id)) {
-                console.log('⚠️ Message already processed, skipping:', normalizedMessage.id);
                 return;
             }
 
-            console.log('✅ Adding new message to UI');
             processedMessageIds.current.add(normalizedMessage.id);
-            setMessages((prev) => {
-                const newMessages = [...prev, normalizedMessage];
-                console.log('New messages array length:', newMessages.length);
-                return newMessages;
-            });
+            setMessages((prev) => [...prev, normalizedMessage]);
             scrollToBottom();
         };
 
@@ -146,21 +126,15 @@ export default function ChatWindow({ bookingId, providerName, className = '', in
         socketInstance.on('connect_error', onConnectError);
         socketInstance.on('message:receive', onMessage);
 
-        // If already connected, trigger onConnect
         if (socketInstance.connected) {
-            console.log('Socket already connected');
             onConnect();
-        } else {
-            console.log('Connecting socket...');
         }
 
-        // Fetch initial messages if needed
         if (initialMessages.length === 0) {
             fetchMessages();
         }
 
         return () => {
-            console.log('Cleaning up socket listeners');
             socketInstance.off('connect', onConnect);
             socketInstance.off('disconnect', onDisconnect);
             socketInstance.off('connect_error', onConnectError);
@@ -170,12 +144,10 @@ export default function ChatWindow({ bookingId, providerName, className = '', in
     }, [bookingId, session, currentUserId]);
 
     const fetchMessages = async () => {
-        console.log('Fetching messages for booking', bookingId);
         try {
             const res = await fetch(`/api/bookings/${bookingId}/messages`);
             if (res.ok) {
                 const data = await res.json();
-                console.log('Fetched messages:', data.messages.length);
                 setMessages(data.messages.reverse());
                 data.messages.forEach((m: ChatMessage) => processedMessageIds.current.add(m.id));
                 scrollToBottom();
@@ -190,18 +162,16 @@ export default function ChatWindow({ bookingId, providerName, className = '', in
     };
 
     const handleSendMessage = (content: string, attachments?: any[]) => {
-        const socketInstance = getSocket();
-        console.log('Sending message, socket connected:', socketInstance.connected);
+        const socketInstance = getSocket(currentUserId?.toString() || '');
 
         if (socketInstance.connected) {
-            console.log('Emitting message via socket');
             socketInstance.emit('message:send', {
                 bookingId: bookingId.toString(),
                 content,
                 attachments
             });
         } else {
-            console.log('Using API fallback');
+            // API fallback
             fetch(`/api/bookings/${bookingId}/messages`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -224,25 +194,32 @@ export default function ChatWindow({ bookingId, providerName, className = '', in
 
     return (
         <div className={`flex flex-col h-full bg-white rounded-xl shadow-sm border border-gray-100 ${className}`}>
-            <div className="p-4 border-b border-gray-100 bg-gradient-to-r from-brand-primary/5 to-transparent rounded-t-xl">
+            {/* Professional Header */}
+            <div className="p-4 border-b border-gray-100">
                 <div className="flex items-center gap-3">
                     <div className="relative">
-                        <div className="w-10 h-10 rounded-full bg-brand-primary/10 flex items-center justify-center text-brand-primary font-bold text-lg">
+                        <div className="w-10 h-10 rounded-full bg-gradient-to-br from-brand-primary to-brand-primary/70 flex items-center justify-center text-white font-bold text-lg shadow-sm">
                             {participantName?.charAt(0).toUpperCase()}
                         </div>
-                        <span className={`absolute bottom-0 right-0 w-3 h-3 border-2 border-white rounded-full ${isConnected ? 'bg-green-500' : 'bg-orange-500'}`}></span>
+                        {isConnected && (
+                            <span className="absolute bottom-0 right-0 w-3 h-3 bg-green-500 border-2 border-white rounded-full"></span>
+                        )}
                     </div>
                     <div className="flex-1">
                         <h3 className="font-semibold text-gray-900">{participantName}</h3>
                         {serviceName && <p className="text-xs text-gray-500">{serviceName}</p>}
-                        <span className="text-xs text-gray-400">
-                            {isConnected ? '🟢 Socket Connected' : '🟠 Using API (Socket offline)'}
-                        </span>
                     </div>
                 </div>
             </div>
+
+            {/* Messages Area */}
             <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-gray-50">
-                {messages.length === 0 ? <p className="text-center text-gray-400">No messages yet</p> :
+                {messages.length === 0 ? (
+                    <div className="text-center py-12">
+                        <div className="text-gray-400 text-sm">No messages yet</div>
+                        <div className="text-gray-400 text-xs mt-1">Start a conversation</div>
+                    </div>
+                ) :
                     messages.map(msg => (
                         <MessageBubble
                             key={msg.id}
@@ -257,7 +234,9 @@ export default function ChatWindow({ bookingId, providerName, className = '', in
                 }
                 <div ref={messagesEndRef} />
             </div>
-            <div className="p-4 border-t border-gray-100">
+
+            {/* Input Area */}
+            <div className="p-4 border-t border-gray-100 bg-white">
                 <ChatInput onSendMessage={handleSendMessage} onTyping={() => { }} disabled={false} />
             </div>
         </div>
