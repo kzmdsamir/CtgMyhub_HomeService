@@ -63,6 +63,12 @@ export default function BookingForm({
   const totalAmount = hours * pricePerHour;
 
   const onSubmit = async (data: z.infer<typeof bookingSchema>) => {
+    if (!session) {
+      alert('You need to make an account to book a service');
+      router.push('/auth/register');
+      return;
+    }
+
     console.log('Submitting booking data:', data);
     setIsSubmitting(true);
     setError(null);
