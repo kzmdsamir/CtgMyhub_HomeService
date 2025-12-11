@@ -262,44 +262,7 @@ export default async function Home() {
       {/* Reviews Section - Auto-scrolling */}
       <ReviewsSection />
 
-      {/* Footer */}
-      <footer className="bg-brand-text text-white py-12">
-        <div className="container mx-auto px-4">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-8">
-            <div>
-              <h3 className="text-2xl font-bold mb-4 text-brand-accent">MyCtgHub</h3>
-              <p className="text-gray-400 mb-4">চট্টগ্রামের সবচেয়ে নির্ভরযোগ্য অনলাইন সার্ভিস মার্কেটপ্লেস।</p>
-              <div className="flex gap-4">
-                <div className="w-10 h-10 bg-white/10 rounded-full flex items-center justify-center hover:bg-brand-secondary cursor-pointer transition">f</div>
-                <div className="w-10 h-10 bg-white/10 rounded-full flex items-center justify-center hover:bg-brand-secondary cursor-pointer transition">in</div>
-              </div>
-            </div>
-            <div>
-              <h4 className="text-xl font-bold mb-4">যোগাযোগ</h4>
-              <ul className="space-y-2 text-gray-400">
-                <li>📞 +৮৮০১২৩৪৫৬৭৮৯</li>
-                <li>✉️ info@myctghub.com</li>
-                <li>📍 জিইসি মোড়, চট্টগ্রাম</li>
-              </ul>
-            </div>
-            <div>
-              <h4 className="text-xl font-bold mb-4">ডাউনলোড করুন</h4>
-              <p className="text-gray-400 mb-4 text-sm">আমাদের অ্যাপ ব্যবহার করে আরও সহজে সার্ভিস বুক করুন।</p>
-              <div className="flex gap-4">
-                <button className="bg-white/10 hover:bg-white/20 px-4 py-2 rounded-lg flex items-center gap-2 border border-white/20 transition"><span>🤖</span> Android</button>
-                <button className="bg-white/10 hover:bg-white/20 px-4 py-2 rounded-lg flex items-center gap-2 border border-white/20 transition"><span>🍎</span> iOS</button>
-              </div>
-            </div>
-          </div>
-          <div className="border-t border-gray-800 pt-8 text-center text-gray-500 text-sm">
-            <p>&copy; {new Date().getFullYear()} MyCtgHub. সর্বস্বত্ব সংরক্ষিত।</p>
-            <div className="mt-2 space-x-4">
-              <Link href="#" className="hover:text-brand-accent">গোপনীয়তা নীতি</Link>
-              <Link href="#" className="hover:text-brand-accent">ব্যবহার শর্তাবলী</Link>
-            </div>
-          </div>
-        </div>
-      </footer>
+
     </div>
   );
 }
