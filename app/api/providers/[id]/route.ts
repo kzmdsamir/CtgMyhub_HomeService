@@ -79,7 +79,8 @@ export async function GET(
       services: servicesResult.rows.map(row => ({
         id: row.id,
         serviceId: row.service_id,
-        serviceName: row.service_name,
+        // Swap name with description if it looks like a subcategory name
+        serviceName: (row.description && row.description.length < 50) ? row.description : row.service_name,
         category: row.category,
         pricePerHour: parseFloat(row.price_per_hour),
         description: row.description,
@@ -103,4 +104,3 @@ export async function GET(
     );
   }
 }
-

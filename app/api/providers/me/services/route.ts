@@ -14,68 +14,75 @@ const addServiceSchema = z.object({
 export async function POST(request: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
-    
+
     if (!session || !session.user) {
       return NextResponse.json(
         { error: 'Unauthorized' },
         { status: 401 }
       );
     }
-    
+
     const userId = parseInt((session.user as any).id, 10);
     const role = (session.user as any).role;
-    
+
     if (role !== 'provider') {
       return NextResponse.json(
         { error: 'Only providers can add services' },
         { status: 403 }
       );
     }
-    
+
     const body = await request.json();
     console.log('Received service data:', body);
-    
+
     // Validate input
     let validatedData;
     try {
       validatedData = addServiceSchema.parse(body);
-      console.log('Validated data:', validatedData);
     } catch (validationError: any) {
-      console.error('Validation error:', validationError);
       return NextResponse.json(
         { error: 'Validation error', details: validationError.errors },
         { status: 400 }
       );
     }
-    
+
     // Get provider ID
     const providerResult = await sql.query(`
       SELECT id FROM providers WHERE user_id = ?
     `, [userId]);
-    
+
     if (providerResult.rows.length === 0) {
       return NextResponse.json(
         { error: 'Provider profile not found. Please complete your profile first.' },
         { status: 404 }
       );
     }
-    
+
     const providerId = providerResult.rows[0].id;
-    console.log('Provider ID:', providerId);
-    
-    // Check if service already exists for this provider
+
+    // Check for EXACT duplicate (same service, same price, same description) to prevent double-clicks
+    // But allow same service with DIFFERENT price/description (Subcategories)
     const existingService = await sql.query(`
       SELECT id FROM provider_services 
-      WHERE provider_id = ? AND service_id = ?
-    `, [providerId, validatedData.serviceId]);
-    
+      WHERE provider_id = ? 
+      AND service_id = ? 
+      AND price_per_hour = ?
+      AND (description = ? OR (description IS NULL AND ? IS NULL))
+    `, [
+      providerId,
+      validatedData.serviceId,
+      validatedData.pricePerHour,
+      validatedData.description || null,
+      validatedData.description || null
+    ]);
+
     if (existingService.rows.length > 0) {
       return NextResponse.json(
-        { error: 'Service already added. You can update it instead.' },
+        { error: 'This exact service configuration already exists.' },
         { status: 400 }
       );
     }
-    
+
     // Add service
     try {
       await sql.query(`
@@ -89,8 +96,7 @@ export async function POST(request: NextRequest) {
         validatedData.description || null,
         validatedData.minHours || 1,
       ]);
-      
-      console.log('Service inserted successfully');
+
     } catch (insertError: any) {
       console.error('Insert error:', insertError);
       return NextResponse.json(
@@ -98,7 +104,7 @@ export async function POST(request: NextRequest) {
         { status: 500 }
       );
     }
-    
+
     // Get the inserted service
     const serviceResult = await sql.query(`
       SELECT 
@@ -111,17 +117,16 @@ export async function POST(request: NextRequest) {
       ORDER BY ps.id DESC
       LIMIT 1
     `, [providerId, validatedData.serviceId]);
-    
+
     if (serviceResult.rows.length === 0) {
       return NextResponse.json(
         { error: 'Service was added but could not be retrieved' },
         { status: 500 }
       );
     }
-    
+
     const service = serviceResult.rows[0];
-    console.log('Retrieved service:', service);
-    
+
     return NextResponse.json({
       success: true,
       service: {
@@ -135,15 +140,8 @@ export async function POST(request: NextRequest) {
         isActive: Boolean(service.is_active),
       },
     });
-    
+
   } catch (error: any) {
-    if (error.name === 'ZodError') {
-      return NextResponse.json(
-        { error: 'Validation error', details: error.errors },
-        { status: 400 }
-      );
-    }
-    
     console.error('Add provider service error:', error);
     return NextResponse.json(
       { error: 'Internal server error', message: error.message },
@@ -155,35 +153,35 @@ export async function POST(request: NextRequest) {
 export async function GET(request: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
-    
+
     if (!session || !session.user) {
       return NextResponse.json(
         { error: 'Unauthorized' },
         { status: 401 }
       );
     }
-    
+
     const userId = parseInt((session.user as any).id, 10);
     const role = (session.user as any).role;
-    
+
     if (role !== 'provider') {
       return NextResponse.json(
         { error: 'Only providers can access this endpoint' },
         { status: 403 }
       );
     }
-    
+
     // Get provider ID
     const providerResult = await sql.query(`
       SELECT id FROM providers WHERE user_id = ?
     `, [userId]);
-    
+
     if (providerResult.rows.length === 0) {
       return NextResponse.json({ services: [] });
     }
-    
+
     const providerId = providerResult.rows[0].id;
-    
+
     // Get provider services
     const servicesResult = await sql.query(`
       SELECT 
@@ -195,7 +193,7 @@ export async function GET(request: NextRequest) {
       WHERE ps.provider_id = ? AND ps.is_active = true
       ORDER BY s.name
     `, [providerId]);
-    
+
     return NextResponse.json({
       services: servicesResult.rows.map((row: any) => ({
         id: row.id,
@@ -208,7 +206,7 @@ export async function GET(request: NextRequest) {
         isActive: Boolean(row.is_active),
       })),
     });
-    
+
   } catch (error) {
     console.error('Get provider services error:', error);
     return NextResponse.json(
@@ -217,4 +215,3 @@ export async function GET(request: NextRequest) {
     );
   }
 }
-
