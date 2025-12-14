@@ -80,7 +80,7 @@ export async function GET(
         id: row.id,
         serviceId: row.service_id,
         // Swap name with description if it looks like a subcategory name
-        serviceName: (row.description && row.description.length < 50) ? row.description : row.service_name,
+        serviceName: row.service_name,
         category: row.category,
         pricePerHour: parseFloat(row.price_per_hour),
         description: row.description,

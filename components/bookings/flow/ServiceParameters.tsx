@@ -125,35 +125,7 @@ export default function ServiceParameters({
                 </div>
             </div>
 
-            {/* Quantity / Room Counter */}
-            <div className="space-y-3">
-                <label className="flex items-center gap-2 font-bold text-gray-800">
-                    পরিমাণ / ঘণ্টা
-                </label>
-                <div className="bg-white border border-gray-200 rounded-xl p-4 flex justify-between items-center">
-                    <div>
-                        <div className="font-semibold text-gray-900">সময়সীমা / ইউনিট</div>
-                        <div className="text-xs text-gray-500">স্ট্যান্ডার্ড সার্ভিসের সময়ের উপর ভিত্তি করে</div>
-                    </div>
 
-                    <div className="flex items-center gap-4 bg-gray-50 rounded-lg p-1">
-                        <button
-                            onClick={() => count > minCount && setCount(count - 1)}
-                            className={`p-2 rounded-md transition-colors ${count <= minCount ? 'text-gray-300' : 'text-[#003B30] hover:bg-white shadow-sm'}`}
-                            disabled={count <= minCount}
-                        >
-                            <Minus className="w-4 h-4" />
-                        </button>
-                        <span className="w-8 text-center font-bold text-lg">{count}</span>
-                        <button
-                            onClick={() => setCount(count + 1)}
-                            className="p-2 rounded-md text-[#003B30] hover:bg-white shadow-sm transition-colors"
-                        >
-                            <Plus className="w-4 h-4" />
-                        </button>
-                    </div>
-                </div>
-            </div>
 
         </div>
     );

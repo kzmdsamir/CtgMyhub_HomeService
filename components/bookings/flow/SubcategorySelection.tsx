@@ -2,6 +2,7 @@
 
 import { Check } from 'lucide-react';
 import { getSuggestionsForService } from '@/lib/service-suggestions';
+import { getServiceImage } from '@/lib/service-images';
 
 interface Service {
     id: number;
@@ -14,30 +15,23 @@ interface Service {
     isActive: boolean;
 }
 
+// ... imports
+
 interface SubcategorySelectionProps {
-    categoryName: string; // The parent service name (e.g. "House Keeper")
+    categoryName: string;
     variations: Service[];
-    selectedServiceId?: number;
-    onSelect: (service: Service) => void;
+    cartItems: Map<number, any>; // Using any for simplicity in props, can be refined
+    onQuantityChange: (service: Service, delta: number) => void;
     onBack: () => void;
 }
 
 export default function SubcategorySelection({
     categoryName,
     variations,
-    selectedServiceId,
-    onSelect,
+    cartItems,
+    onQuantityChange,
     onBack
 }: SubcategorySelectionProps) {
-
-    // Helper to get icon for a variation
-    const getIcon = (description: string) => {
-        // We use the library to find a matching suggestion icon
-        // Since the provider's description matches the suggestion name (mostly), this works.
-        const suggestions = getSuggestionsForService(categoryName);
-        const match = suggestions.find(s => s.name === description);
-        return match ? match.icon : null;
-    };
 
     return (
         <div className="animate-fade-in">
@@ -51,48 +45,89 @@ export default function SubcategorySelection({
                 <h3 className="text-xl font-bold text-gray-900">Select {categoryName} Type</h3>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4">
                 {variations.map((service) => {
-                    // Fallback icon if none found
-                    const Icon = getIcon(service.description || '') || getSuggestionsForService(categoryName)[0]?.icon;
+                    // Get dynamic image
+                    const nameToMatch = service.description || service.serviceName;
+                    const imageUrl = getServiceImage(nameToMatch) || getServiceImage(categoryName);
 
-                    const isSelected = selectedServiceId === service.id;
+                    const cartItem = cartItems.get(service.id);
+                    const quantity = cartItem ? cartItem.quantity : 0;
+                    const isSelected = quantity > 0;
 
                     return (
-                        <button
+                        <div
                             key={service.id}
-                            onClick={() => onSelect(service)}
                             className={`
-                    flex items-center gap-4 p-4 rounded-xl border text-left transition-all relative overflow-hidden group
-                    ${isSelected
+                                flex flex-col md:flex-row md:items-center gap-4 p-4 rounded-xl border transition-all relative overflow-hidden group
+                                ${isSelected
                                     ? 'bg-brand-primary/5 border-brand-primary ring-1 ring-brand-primary/20 shadow-md'
                                     : 'bg-white border-gray-200 hover:border-brand-primary/50 hover:shadow-md'
                                 }
-                `}
+                            `}
                         >
-                            {/* Icon Container */}
-                            <div className={`
-                    w-12 h-12 rounded-full flex items-center justify-center shrink-0 transition-colors
-                    ${isSelected ? 'bg-brand-primary text-white' : 'bg-brand-primary/10 text-brand-primary group-hover:bg-brand-primary group-hover:text-white'}
-                `}>
-                                {Icon && <Icon className="w-6 h-6" />}
-                            </div>
-
-                            <div className="flex-1">
-                                <h4 className={`font-semibold text-sm ${isSelected ? 'text-brand-primary' : 'text-gray-900'}`}>
-                                    {service.description || service.serviceName}
-                                </h4>
-                                <p className="text-xs text-gray-500 mt-1">
-                                    Est. ৳{service.pricePerHour}/hr • Min {service.minHours}hr
-                                </p>
-                            </div>
-
-                            {isSelected && (
-                                <div className="absolute top-2 right-2 text-brand-primary animate-scale-in">
-                                    <Check className="w-4 h-4" />
+                            {/* Image Container */}
+                            <div className="flex items-center gap-4 flex-1">
+                                <div className={`
+                                    w-20 h-20 rounded-lg shrink-0 overflow-hidden relative bg-gray-100
+                                    ${isSelected ? 'ring-2 ring-brand-primary/20' : ''}
+                                `}>
+                                    {imageUrl ? (
+                                        <img
+                                            src={imageUrl}
+                                            alt={nameToMatch}
+                                            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+                                        />
+                                    ) : (
+                                        <div className="w-full h-full flex items-center justify-center text-2xl">
+                                            {service.serviceName.includes('Clean') ? '🧹' : '🛠️'}
+                                        </div>
+                                    )}
                                 </div>
-                            )}
-                        </button>
+
+                                <div className="flex-1 min-w-0">
+                                    <h4 className={`font-semibold text-lg ${isSelected ? 'text-brand-primary' : 'text-gray-900'}`}>
+                                        {service.description || service.serviceName}
+                                    </h4>
+                                    <p className="text-sm text-gray-500 mt-1">
+                                        Est. ৳{service.pricePerHour} • Min {service.minHours}
+                                    </p>
+                                </div>
+                            </div>
+
+                            {/* Quantity Control or Add Button - MOBILE: Full width, DESKTOP: Auto width */}
+                            <div className="mt-2 md:mt-0 flex items-center justify-end">
+                                {isSelected ? (
+                                    <div className="flex items-center gap-3 bg-white border border-gray-200 rounded-lg p-1 shadow-sm">
+                                        <button
+                                            onClick={() => onQuantityChange(service, -1)}
+                                            className="w-8 h-8 flex items-center justify-center rounded-md hover:bg-gray-100 text-gray-600 font-bold"
+                                        >
+                                            −
+                                        </button>
+                                        <div className="flex flex-col items-center px-2 min-w-[3rem]">
+                                            <span className="font-bold text-gray-900 text-lg">{quantity}</span>
+                                            <span className="text-[10px] text-gray-500 -mt-1 uppercase tracking-wide">
+                                                {categoryName.includes('Clean') ? 'Rooms' : 'Qty'}
+                                            </span>
+                                        </div>
+                                        <button
+                                            onClick={() => onQuantityChange(service, 1)}
+                                            className="w-8 h-8 flex items-center justify-center rounded-md bg-[#003B30] text-white hover:bg-[#002f26]"
+                                        >
+                                            +
+                                        </button>
+                                    </div>
+                                ) : (
+                                    <button
+                                        onClick={() => onQuantityChange(service, 1)}
+                                        className="px-6 py-2.5 bg-[#003B30] text-white font-semibold rounded-lg hover:bg-[#002f26] transition-colors shadow-sm active:transform active:scale-95"
+                                    >
+                                        ADD +
+                                    </button>
+                                )}
+                            </div>
+                        </div>
                     );
                 })}
             </div>

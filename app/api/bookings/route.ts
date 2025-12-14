@@ -3,6 +3,7 @@ import { sql } from '@/lib/db';
 import { createBookingSchema } from '@/lib/validation';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/nextauth';
+import { TRANSPORT_FEE } from '@/lib/constants';
 
 export async function POST(request: NextRequest) {
   console.log('Booking API called');
@@ -25,32 +26,79 @@ export async function POST(request: NextRequest) {
     const validatedData = createBookingSchema.parse(body);
     console.log('Validation successful');
 
-    // Get service price
-    const servicePriceResult = await sql.query(`
-      SELECT price_per_hour, min_hours
-      FROM provider_services
-      WHERE provider_id = ? AND service_id = ? AND is_active = true
-    `, [validatedData.providerId, validatedData.serviceId]);
+    let totalAmount = 0;
+    let servicePrice: any = null;
 
-    if (servicePriceResult.rows.length === 0) {
-      console.log('Service not found or inactive');
-      return NextResponse.json(
-        { error: 'Service not found for this provider' },
-        { status: 404 }
-      );
+    if (validatedData.items && validatedData.items.length > 0) {
+      // Multi-item logic
+      const placeholders = validatedData.items.map(() => '?').join(',');
+      const query = `
+            SELECT id, price_per_hour, min_hours, service_id, description
+            FROM provider_services 
+            WHERE provider_id = ? AND is_active = true AND id IN (${placeholders})
+        `;
+
+      const ids = validatedData.items.map(i => i.providerServiceId);
+      const params = [validatedData.providerId, ...ids];
+      const result = await sql.query(query, params);
+
+      const servicesMap = new Map(result.rows.map((s: any) => [s.id, s]));
+
+      let subTotal = 0;
+      for (const item of validatedData.items) {
+        const service = servicesMap.get(item.providerServiceId);
+        if (!service) {
+          return NextResponse.json(
+            { error: `Service item ${item.providerServiceId} not found or inactive` },
+            { status: 400 }
+          );
+        }
+        subTotal += parseFloat(service.price_per_hour) * item.quantity;
+      }
+
+      totalAmount = subTotal + TRANSPORT_FEE;
+
+      // Use the first item's service details for the main DB record
+      servicePrice = servicesMap.get(validatedData.items[0].providerServiceId);
+
+    } else {
+      // Single item fallback (Original Logic)
+      let query = `
+          SELECT id, price_per_hour, min_hours, service_id
+          FROM provider_services
+          WHERE provider_id = ? AND is_active = true
+        `;
+      const params: any[] = [validatedData.providerId];
+
+      if (validatedData.providerServiceId) {
+        query += ` AND id = ?`;
+        params.push(validatedData.providerServiceId);
+      } else {
+        query += ` AND service_id = ?`;
+        params.push(validatedData.serviceId);
+      }
+
+      const servicePriceResult = await sql.query(query, params);
+
+      if (servicePriceResult.rows.length === 0) {
+        return NextResponse.json(
+          { error: 'Service not found for this provider' },
+          { status: 404 }
+        );
+      }
+
+      servicePrice = servicePriceResult.rows[0];
+      const minHours = servicePrice.min_hours || 1;
+
+      if (validatedData.hours < minHours) {
+        return NextResponse.json(
+          { error: `Minimum ${minHours} hour(s) required for this service` },
+          { status: 400 }
+        );
+      }
+
+      totalAmount = (parseFloat(servicePrice.price_per_hour) * validatedData.hours) + TRANSPORT_FEE;
     }
-
-    const servicePrice = servicePriceResult.rows[0];
-    const minHours = servicePrice.min_hours || 1;
-
-    if (validatedData.hours < minHours) {
-      return NextResponse.json(
-        { error: `Minimum ${minHours} hour(s) required for this service` },
-        { status: 400 }
-      );
-    }
-
-    const totalAmount = parseFloat(servicePrice.price_per_hour) * validatedData.hours;
 
     // Create booking (MySQL doesn't support RETURNING)
     console.log('Inserting booking into database...');
@@ -63,7 +111,7 @@ export async function POST(request: NextRequest) {
     `, [
       userId,
       validatedData.providerId,
-      validatedData.serviceId,
+      servicePrice.service_id, // Use the correct ID from DB
       validatedData.date,
       validatedData.hours,
       validatedData.tasks,
@@ -78,7 +126,7 @@ export async function POST(request: NextRequest) {
       SELECT * FROM bookings 
       WHERE user_id = ? AND provider_id = ? AND service_id = ? AND date = ?
       ORDER BY id DESC LIMIT 1
-    `, [userId, validatedData.providerId, validatedData.serviceId, validatedData.date]);
+    `, [userId, validatedData.providerId, servicePrice.service_id, validatedData.date]);
 
     const booking = bookingResult.rows[0];
     console.log('Booking created:', booking.id);
@@ -151,7 +199,9 @@ export async function GET(request: NextRequest) {
           u.name as consumer_name,
           u.phone as consumer_phone,
           s.name as service_name,
-          p.name as provider_name
+          p.name as provider_name,
+          (SELECT COUNT(*) FROM bookings WHERE user_id = b.user_id) as customer_total_bookings,
+          (SELECT COALESCE(SUM(total_amount), 0) FROM bookings WHERE user_id = b.user_id AND status = 'completed') as customer_total_spent
         FROM bookings b
         JOIN users u ON b.user_id = u.id
         JOIN services s ON b.service_id = s.id
@@ -208,13 +258,16 @@ export async function GET(request: NextRequest) {
         tasks: row.tasks,
         totalAmount: parseFloat(row.total_amount),
         status: row.status,
-        consumerName: row.consumer_name,
-        consumerPhone: row.consumer_phone,
+        customerName: row.consumer_name,
+        customerPhone: row.customer_mobile || row.consumer_phone,
+        customerAddress: row.customer_address,
         serviceName: row.service_name,
         providerName: row.provider_name,
         providerRating: row.provider_rating ? parseFloat(row.provider_rating) : null,
         createdAt: row.created_at,
         updatedAt: row.updated_at,
+        customerTotalBookings: row.customer_total_bookings || 0,
+        customerTotalSpent: row.customer_total_spent ? parseFloat(row.customer_total_spent) : 0,
       })),
     });
 

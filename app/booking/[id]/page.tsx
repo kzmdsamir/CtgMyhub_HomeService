@@ -163,7 +163,12 @@ export default function BookingPage() {
                 <p><span className="opacity-75">Service:</span> <span className="font-semibold">{booking.serviceName}</span></p>
                 <p><span className="opacity-75">Date:</span> <span className="font-semibold">{new Date(booking.date).toLocaleDateString()}</span></p>
                 <p><span className="opacity-75">Hours:</span> <span className="font-semibold">{booking.hours}</span></p>
-                <p><span className="opacity-75">Total Amount:</span> <span className="font-semibold text-success-green">৳{booking.totalAmount}</span></p>
+                <p><span className="opacity-75">Hours:</span> <span className="font-semibold">{booking.hours}</span></p>
+                <div className="pt-2 border-t border-white/10 mt-2 space-y-1">
+                  <p className="flex justify-between"><span className="opacity-75">Subtotal:</span> <span className="font-semibold">৳{booking.totalAmount - 80}</span></p>
+                  <p className="flex justify-between"><span className="opacity-75">Transport Fee:</span> <span className="font-semibold">৳80</span></p>
+                  <p className="flex justify-between text-lg pt-1 border-t border-white/10"><span className="font-bold">Total:</span> <span className="font-bold text-success-green">৳{booking.totalAmount}</span></p>
+                </div>
               </div>
             </div>
 
@@ -288,11 +293,11 @@ export default function BookingPage() {
               </button>
             )}
 
-            {isConsumer && booking.status === 'requested' && (
+            {isConsumer && (booking.status === 'requested' || booking.status === 'accepted') && (
               <button
                 onClick={() => handleStatusUpdate('cancelled')}
                 disabled={processing}
-                className="btn-secondary"
+                className="btn-secondary text-red-400 hover:text-red-300 border-red-900/30 hover:bg-red-900/20"
               >
                 Cancel Booking
               </button>

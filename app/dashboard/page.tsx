@@ -97,10 +97,15 @@ export default function Dashboard() {
         {userRole === 'provider' && (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <div className="lg:col-span-2">
-              <ActivityChart />
+              <ActivityChart bookings={bookings} />
             </div>
             <div>
-              <StatusDistribution />
+              <StatusDistribution stats={{
+                pending: bookings.filter(b => ['pending', 'requested'].includes(b.status)).length,
+                confirmed: bookings.filter(b => ['confirmed', 'accepted', 'in_progress'].includes(b.status)).length,
+                completed: bookings.filter(b => b.status === 'completed').length,
+                cancelled: bookings.filter(b => ['cancelled', 'rejected'].includes(b.status)).length
+              }} />
             </div>
           </div>
         )}

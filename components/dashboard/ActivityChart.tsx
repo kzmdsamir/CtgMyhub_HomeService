@@ -1,18 +1,40 @@
 'use client';
 
+import { useMemo } from 'react';
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 
-const data = [
-    { name: 'Jan', bookings: 4 },
-    { name: 'Feb', bookings: 3 },
-    { name: 'Mar', bookings: 2 },
-    { name: 'Apr', bookings: 7 },
-    { name: 'May', bookings: 5 },
-    { name: 'Jun', bookings: 8 },
-    { name: 'Jul', bookings: 12 },
-];
+interface ActivityChartProps {
+    bookings: any[];
+}
 
-export default function ActivityChart() {
+export default function ActivityChart({ bookings }: ActivityChartProps) {
+
+    // Process bookings into monthly data
+    const data = useMemo(() => {
+        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+        // Initialize map with 0
+        const monthlyCounts = new Map<string, number>();
+        months.forEach(m => monthlyCounts.set(m, 0));
+
+        bookings.forEach(booking => {
+            const date = new Date(booking.date || booking.createdAt); // Use booking date
+            if (!isNaN(date.getTime())) {
+                const monthIndex = date.getMonth();
+                const monthName = months[monthIndex];
+                monthlyCounts.set(monthName, (monthlyCounts.get(monthName) || 0) + 1);
+            }
+        });
+
+        // Convert to array. For "Last 6 months", detailed logic would filter by date.
+        // For now, let's show all months or a fixed range logic similar to original mock (Jan-Jul)
+        // Or better: Show current year trend.
+        // Let's just return all months that have data or standard 12 months.
+        return months.map(name => ({
+            name,
+            bookings: monthlyCounts.get(name) || 0
+        }));
+    }, [bookings]);
     return (
         <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 h-[400px]">
             <div className="flex items-center justify-between mb-6">

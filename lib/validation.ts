@@ -32,7 +32,12 @@ export const updateProviderServiceSchema = z.object({
 // Booking schemas
 export const createBookingSchema = z.object({
   providerId: z.number().int().positive(),
-  serviceId: z.number().int().positive(),
+  serviceId: z.number().int().positive(), // Generic Service ID (kept for ref)
+  providerServiceId: z.number().int().positive().optional(), // Specific Variation ID
+  items: z.array(z.object({
+    providerServiceId: z.number().int().positive(),
+    quantity: z.number().int().positive()
+  })).optional(),
   date: z.string().optional().default(new Date().toISOString().split('T')[0]),
   hours: z.number().int().positive().optional().default(1),
   customerMobile: z.string().optional().default('01700000000'),

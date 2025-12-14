@@ -38,15 +38,15 @@ export default function DashboardHeader({ title, subtitle, role = 'consumer' }: 
 
             <div className="flex items-center gap-4">
                 {role === 'provider' && pendingCount > 0 && (
-                    <div className="relative">
-                        <div className="flex items-center gap-2 px-4 py-2 bg-yellow-100 text-yellow-800 rounded-lg border border-yellow-200 animate-pulse">
+                    <Link href="/dashboard/bookings" className="relative block cursor-pointer transition-transform active:scale-95">
+                        <div className="flex items-center gap-2 px-4 py-2 bg-yellow-100 text-yellow-800 rounded-lg border border-yellow-200 animate-pulse hover:bg-yellow-50">
                             <Bell className="w-5 h-5" />
                             <span className="font-semibold">{pendingCount} New Booking{pendingCount > 1 ? 's' : ''}</span>
                         </div>
                         <span className="absolute -top-2 -right-2 w-5 h-5 bg-red-500 text-white text-xs font-bold rounded-full flex items-center justify-center border-2 border-white">
                             {pendingCount}
                         </span>
-                    </div>
+                    </Link>
                 )}
 
                 {role === 'consumer' && (

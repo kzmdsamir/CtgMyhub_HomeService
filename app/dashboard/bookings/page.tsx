@@ -9,16 +9,22 @@ interface Booking {
     serviceName: string;
     providerName: string;
     customerName?: string;
+    customerPhone?: string;
+    customerAddress?: string;
     date: string;
     hours: number;
+    tasks?: string;
     totalAmount: number;
     status: string;
+    customerTotalBookings?: number;
+    customerTotalSpent?: number;
 }
 
 export default function BookingsPage() {
     const { data: session } = useSession();
     const [bookings, setBookings] = useState<Booking[]>([]);
     const [loading, setLoading] = useState(true);
+    const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
 
     useEffect(() => {
         fetchBookings();
@@ -49,6 +55,7 @@ export default function BookingsPage() {
             if (response.ok) {
                 // Refresh bookings list
                 fetchBookings();
+                setSelectedBooking(null); // Close modal
                 alert(`Booking ${newStatus === 'accepted' ? 'accepted' : 'rejected'} successfully!`);
             } else {
                 const error = await response.json();
@@ -56,7 +63,7 @@ export default function BookingsPage() {
             }
         } catch (error) {
             console.error('Error updating booking:', error);
-            alert('Failed to upd ate booking. Please try again.');
+            alert('Failed to update booking. Please try again.');
         }
     };
 
@@ -126,6 +133,12 @@ export default function BookingsPage() {
                                             {userRole === 'provider' && booking.status === 'requested' ? (
                                                 <div className="flex gap-2">
                                                     <button
+                                                        onClick={() => setSelectedBooking(booking)}
+                                                        className="px-3 py-1.5 bg-gray-100 text-gray-700 text-xs rounded hover:bg-gray-200 transition-colors"
+                                                    >
+                                                        View Details
+                                                    </button>
+                                                    <button
                                                         onClick={() => handleStatusUpdate(booking.id, 'accepted')}
                                                         className="px-3 py-1.5 bg-green-600 text-white text-xs rounded hover:bg-green-700 transition-colors"
                                                     >
@@ -154,6 +167,103 @@ export default function BookingsPage() {
                     </table>
                 </div>
             </div>
+
+            {/* View Details Modal for Providers */}
+            {selectedBooking && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+                    <div className="bg-white rounded-2xl w-full max-w-lg shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+                        <div className="p-6 border-b border-gray-100 flex justify-between items-center">
+                            <h2 className="text-xl font-bold text-gray-900">Booking Request Details</h2>
+                            <button onClick={() => setSelectedBooking(null)} className="text-gray-400 hover:text-gray-600">
+                                ✕
+                            </button>
+                        </div>
+
+                        <div className="p-6 space-y-6 max-h-[70vh] overflow-y-auto">
+
+                            {/* Customer Stats Section */}
+                            <div className="bg-gray-50 rounded-xl p-4 border border-gray-100">
+                                <h3 className="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-3">Customer Profile</h3>
+                                <div className="grid grid-cols-2 gap-4">
+                                    <div>
+                                        <div className="text-xs text-gray-500">Name</div>
+                                        <div className="font-medium text-gray-900">{selectedBooking.customerName}</div>
+                                    </div>
+                                    <div>
+                                        <div className="text-xs text-gray-500">Phone</div>
+                                        <div className="font-medium text-gray-900">{selectedBooking.customerPhone || 'N/A'}</div>
+                                    </div>
+                                    <div>
+                                        <div className="text-xs text-gray-500">Total Orders</div>
+                                        <div className="font-bold text-blue-600">{selectedBooking.customerTotalBookings || 0}</div>
+                                    </div>
+                                    <div>
+                                        <div className="text-xs text-gray-500">Total Spent</div>
+                                        <div className="font-bold text-green-600">৳{selectedBooking.customerTotalSpent || 0}</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Booking Info */}
+                            <div>
+                                <h3 className="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-3">Service Details</h3>
+                                <div className="space-y-3">
+                                    <div className="flex justify-between">
+                                        <span className="text-gray-600">Service Type</span>
+                                        <span className="font-medium">{selectedBooking.serviceName}</span>
+                                    </div>
+                                    <div className="flex justify-between">
+                                        <span className="text-gray-600">Requested Date</span>
+                                        <span className="font-medium">{new Date(selectedBooking.date).toLocaleDateString()}</span>
+                                    </div>
+                                    <div className="flex justify-between">
+                                        <span className="text-gray-600">Total Amount</span>
+                                        <span className="font-bold text-lg text-[#003B30]">৳{selectedBooking.totalAmount}</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Location & Tasks */}
+                            <div className="space-y-4">
+                                <div>
+                                    <div className="text-xs text-gray-500 mb-1">Address</div>
+                                    <div className="text-sm text-gray-700 bg-gray-50 p-2 rounded-lg border border-gray-100">
+                                        {selectedBooking.customerAddress || 'No address provided'}
+                                    </div>
+                                </div>
+                                <div>
+                                    <div className="text-xs text-gray-500 mb-1">Task Description</div>
+                                    <div className="text-sm text-gray-700 bg-gray-50 p-2 rounded-lg border border-gray-100 max-h-32 overflow-y-auto">
+                                        {selectedBooking.tasks || 'No additional details'}
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+
+                        <div className="p-6 border-t border-gray-100 bg-gray-50 flex gap-3 justify-end">
+                            <button
+                                onClick={() => setSelectedBooking(null)}
+                                className="px-4 py-2 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 font-medium"
+                            >
+                                Close
+                            </button>
+                            <button
+                                onClick={() => handleStatusUpdate(selectedBooking.id, 'cancelled')}
+                                className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 font-medium shadow-sm"
+                            >
+                                Reject Request
+                            </button>
+                            <button
+                                onClick={() => handleStatusUpdate(selectedBooking.id, 'accepted')}
+                                className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 font-medium shadow-sm"
+                            >
+                                Accept Request
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }

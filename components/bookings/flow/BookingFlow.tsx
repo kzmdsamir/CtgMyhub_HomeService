@@ -11,10 +11,15 @@ import CheckoutModal from './CheckoutModal';
 import SubcategorySelection from './SubcategorySelection';
 import { ChevronRight } from 'lucide-react';
 
+import MobileStickyCart from './MobileStickyCart';
+import { TRANSPORT_FEE } from '@/lib/constants';
+
 interface BookingFlowProps {
     provider: any;
     services: any[];
 }
+
+
 
 export default function BookingFlow({ provider, services }: BookingFlowProps) {
     const router = useRouter();
@@ -39,38 +44,74 @@ export default function BookingFlow({ provider, services }: BookingFlowProps) {
         return Array.from(groups.values());
     }, [services]);
 
+    // Cart State
+    // Map<providerServiceId, CartItem>
+    type CartItem = {
+        id: number; // providerServiceId
+        serviceId: number; // generic serviceId
+        name: string;
+        price: number;
+        quantity: number;
+        minQuantity: number;
+    };
+    const [cartItems, setCartItems] = useState<Map<number, CartItem>>(new Map());
+
     // Selection State
     const [selectedCategoryId, setSelectedCategoryId] = useState<number | null>(null);
-    const [selectedServiceId, setSelectedServiceId] = useState<number | null>(null);
 
     // Derived State
     const selectedCategory = groupedServices.find(g => g.id === selectedCategoryId);
-    const selectedService = services.find(s => s.id === selectedServiceId);
 
     // Booking Parameters
     const [date, setDate] = useState<string>(new Date().toISOString().split('T')[0]);
     const [timeSlot, setTimeSlot] = useState<string>('Morning');
-    const [count, setCount] = useState<number>(1);
     const [frequency, setFrequency] = useState<string>('One-time');
     const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
 
     // Derived Values
-    const minHours = selectedService?.minHours || 1;
-    const currentCount = Math.max(count, minHours);
-    const totalAmount = selectedService ? (selectedService.pricePerHour * currentCount) : 0;
+    const cartList = Array.from(cartItems.values());
+    const subTotal = cartList.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+    const totalAmount = subTotal + (subTotal > 0 ? TRANSPORT_FEE : 0);
 
     // Handlers
     const handleCategorySelect = (categoryId: number) => {
         if (selectedCategoryId === categoryId) return;
-
         setSelectedCategoryId(categoryId);
-        // Reset subcategory selection when changing category to force re-selection
-        setSelectedServiceId(null);
+        // We DO NOT reset cart when changing category, allowing mix-and-match if desired,
+        // OR we can clear it if we want strict category isolation.
+        // For now, let's keep it flexible or maybe prompt user? 
+        // Requirement says "Select Cleaning Type" ... usually implies one category active.
+        // Let's clear cart if switching main category to avoid confusion for now, OR keep it.
+        // Given the UI is "Step 1 -> Step 2", usually implies linear flow.
+        // Let's clear cart to be safe and simple.
+        setCartItems(new Map());
     };
 
-    const handleSubcategorySelect = (service: any) => {
-        setSelectedServiceId(service.id);
-        setCount(service.minHours);
+    const handleQuantityChange = (service: any, delta: number) => {
+        setCartItems(prev => {
+            const newMap = new Map(prev);
+            const currentItem = newMap.get(service.id);
+
+            if (!currentItem && delta > 0) {
+                // Add new item
+                newMap.set(service.id, {
+                    id: service.id,
+                    serviceId: service.serviceId,
+                    name: service.description || service.serviceName,
+                    price: service.pricePerHour,
+                    quantity: Math.max(1, service.minHours), // Default to minHours
+                    minQuantity: service.minHours
+                });
+            } else if (currentItem) {
+                const newQty = currentItem.quantity + delta;
+                if (newQty <= 0) {
+                    newMap.delete(service.id);
+                } else {
+                    newMap.set(service.id, { ...currentItem, quantity: newQty });
+                }
+            }
+            return newMap;
+        });
     };
 
     const handleCheckoutSubmit = async (checkoutData: any) => {
@@ -79,18 +120,32 @@ export default function BookingFlow({ provider, services }: BookingFlowProps) {
             return;
         }
 
-        if (!selectedService) return;
+        if (cartItems.size === 0) return;
 
         try {
+            // Pick the first item's serviceId as the main one for DB compatibility
+            const primaryItem = cartList[0];
+
+            // Construct description string
+            const itemsDescription = cartList.map(item => `[${item.name} x${item.quantity}]`).join(' ');
+
             const payload = {
                 providerId: provider.id,
-                serviceId: selectedService.serviceId,
+                serviceId: primaryItem.serviceId, // Generic ID
+                items: cartList.map(item => ({
+                    providerServiceId: item.id,
+                    quantity: item.quantity
+                })),
                 date: date,
-                hours: currentCount,
+                // hours field is somewhat irrelevant for multi-item unless we sum them up or use 1.
+                // We'll send sum of quantities as hours for now to approximate, or 1.
+                // Actually, backend needs valid hours for simple logic? 
+                // Let's send 1 and let backend validate price using 'items'.
+                hours: 1,
                 customerMobile: checkoutData.customerMobile,
                 serviceArea: checkoutData.area,
                 customerAddress: checkoutData.address,
-                tasks: `[${frequency}] [${timeSlot}] ${selectedService.description || selectedService.serviceName} - ${checkoutData.customerName}`,
+                tasks: `${itemsDescription} [${frequency}] [${timeSlot}] - ${checkoutData.customerName}`,
             };
 
             const response = await fetch('/api/bookings', {
@@ -99,6 +154,8 @@ export default function BookingFlow({ provider, services }: BookingFlowProps) {
                 body: JSON.stringify(payload),
             });
 
+            const result = await response.json();
+
             if (!response.ok) {
                 throw new Error('Booking failed');
             }
@@ -106,9 +163,15 @@ export default function BookingFlow({ provider, services }: BookingFlowProps) {
             showToast('Booking Successful!', 'success');
             setIsCheckoutOpen(false);
 
+            // Wait briefly for toast then redirect to success page
+            const bookingId = result.booking?.id;
             setTimeout(() => {
-                router.push('/dashboard/bookings');
-            }, 1500);
+                if (bookingId) {
+                    router.push(`/booking/success/${bookingId}`);
+                } else {
+                    router.push('/dashboard/bookings');
+                }
+            }, 1000);
 
         } catch (error) {
             console.error(error);
@@ -153,11 +216,11 @@ export default function BookingFlow({ provider, services }: BookingFlowProps) {
                                 <SubcategorySelection
                                     categoryName={selectedCategory.serviceName}
                                     variations={selectedCategory.variations}
-                                    selectedServiceId={selectedServiceId || undefined}
-                                    onSelect={handleSubcategorySelect}
+                                    cartItems={cartItems}
+                                    onQuantityChange={handleQuantityChange}
                                     onBack={() => {
                                         setSelectedCategoryId(null);
-                                        setSelectedServiceId(null);
+                                        setCartItems(new Map());
                                     }}
                                 />
                             </section>
@@ -174,11 +237,11 @@ export default function BookingFlow({ provider, services }: BookingFlowProps) {
                                 setDate={setDate}
                                 timeSlot={timeSlot}
                                 setTimeSlot={setTimeSlot}
-                                count={currentCount}
-                                setCount={setCount}
+                                count={1}
+                                setCount={() => { }}
                                 frequency={frequency}
                                 setFrequency={setFrequency}
-                                minCount={minHours}
+                                minCount={1}
                             />
                         </section>
                     </div>
@@ -186,31 +249,37 @@ export default function BookingFlow({ provider, services }: BookingFlowProps) {
                     {/* Right Column: Cart Summary - ALWAYS VISIBLE */}
                     <div className="lg:col-span-1">
                         <CartSummary
-                            serviceName={selectedService?.description || selectedService?.serviceName || 'Select a Service'}
-                            pricePerHour={selectedService?.pricePerHour || 0}
-                            count={currentCount}
-                            frequency={frequency}
+                            serviceName={selectedCategory?.serviceName || 'Select Services'}
+                            cartItems={cartList}
                             totalAmount={totalAmount}
                             onCheckout={() => setIsCheckoutOpen(true)}
-                            disabled={!selectedService}
+                            disabled={cartList.length === 0}
                         />
                     </div>
 
                 </div>
             </div>
 
+
+            {/* Mobile Sticky Cart Bar */}
+            <MobileStickyCart
+                cartItems={cartList}
+                totalAmount={totalAmount}
+                onCheckout={() => setIsCheckoutOpen(true)}
+            />
+
             {/* Checkout Modal */}
             <CheckoutModal
                 isOpen={isCheckoutOpen}
                 onClose={() => setIsCheckoutOpen(false)}
                 onSubmitOrder={handleCheckoutSubmit}
-                serviceName={selectedService?.description || selectedService?.serviceName || ''}
+                serviceName={cartList.length > 0 ? `${cartList[0].name} ${cartList.length > 1 ? `+ ${cartList.length - 1} more` : ''}` : ''}
                 totalAmount={totalAmount}
                 initialData={{
                     name: session?.user?.name || '',
                     email: session?.user?.email || ''
                 }}
             />
-        </div>
+        </div >
     );
 }

@@ -2,6 +2,7 @@
 
 import { Check } from 'lucide-react';
 import { getSuggestionsForService } from '@/lib/service-suggestions';
+import { getServiceImage } from '@/lib/service-images';
 
 // Updated interface to handle the Grouped object from BookingFlow
 interface GroupedService {
@@ -25,16 +26,15 @@ export default function ServiceTileGrid({ services, selectedServiceId, onSelect 
             {services.map((service) => {
                 const isSelected = selectedServiceId === service.id;
 
-                // Get icon from library based on service name
-                const suggestions = getSuggestionsForService(service.serviceName);
-                const Icon = suggestions[0]?.icon;
+                // Get dynamic image
+                const imageUrl = getServiceImage(service.serviceName);
 
                 return (
                     <div
                         key={service.id}
                         onClick={() => onSelect(service.id)}
                         className={`
-              relative p-4 rounded-xl border-2 cursor-pointer transition-all duration-300 group
+              relative p-4 rounded-xl border-2 cursor-pointer transition-all duration-300 group overflow-hidden
               ${isSelected
                                 ? 'border-[#003B30] bg-[#003B30]/5 shadow-md'
                                 : 'border-gray-100 hover:border-[#003B30]/30 hover:shadow-lg bg-white'
@@ -43,18 +43,24 @@ export default function ServiceTileGrid({ services, selectedServiceId, onSelect 
                     >
                         {/* Selection Checkmark */}
                         {isSelected && (
-                            <div className="absolute top-3 right-3 w-6 h-6 bg-[#003B30] rounded-full flex items-center justify-center text-white animate-fade-in">
+                            <div className="absolute top-3 right-3 w-6 h-6 bg-[#003B30] rounded-full flex items-center justify-center text-white animate-fade-in z-10">
                                 <Check className="w-3.5 h-3.5" />
                             </div>
                         )}
 
-                        {/* Icon/Image Placeholder */}
+                        {/* Image/Icon Display */}
                         <div className={`
-              w-12 h-12 rounded-lg mb-4 flex items-center justify-center text-2xl transition-colors
-              ${isSelected ? 'bg-[#003B30] text-white' : 'bg-gray-100 text-[#003B30] group-hover:bg-[#003B30]/10'}
+              w-full aspect-video rounded-lg mb-3 flex items-center justify-center overflow-hidden relative bg-gray-50
+              ${isSelected ? 'ring-2 ring-[#003B30]/10' : ''}
             `}>
-                            {Icon ? <Icon className="w-6 h-6" /> : (
-                                <span>
+                            {imageUrl ? (
+                                <img
+                                    src={imageUrl}
+                                    alt={service.serviceName}
+                                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+                                />
+                            ) : (
+                                <span className="text-3xl">
                                     {service.serviceName.includes('Clean') ? '🧹' :
                                         service.serviceName.includes('AC') ? '❄️' :
                                             service.serviceName.includes('Electric') ? '⚡' :

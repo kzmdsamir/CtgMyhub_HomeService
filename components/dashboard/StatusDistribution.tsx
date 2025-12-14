@@ -2,14 +2,22 @@
 
 import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 
-const data = [
-    { name: 'Pending', value: 5, color: '#FFB400' },
-    { name: 'Confirmed', value: 8, color: '#0056B3' },
-    { name: 'Completed', value: 12, color: '#007944' },
-    { name: 'Cancelled', value: 2, color: '#EF4444' },
-];
+interface StatusDistributionProps {
+    stats: {
+        pending: number;
+        confirmed: number;
+        completed: number;
+        cancelled: number;
+    };
+}
 
-export default function StatusDistribution() {
+export default function StatusDistribution({ stats }: StatusDistributionProps) {
+    const data = [
+        { name: 'Pending', value: stats.pending, color: '#FFB400' },
+        { name: 'Confirmed', value: stats.confirmed, color: '#0056B3' },
+        { name: 'Completed', value: stats.completed, color: '#007944' },
+        { name: 'Cancelled', value: stats.cancelled, color: '#EF4444' },
+    ];
     return (
         <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 h-[400px]">
             <h3 className="text-lg font-bold text-gray-900 mb-6">Booking Status</h3>

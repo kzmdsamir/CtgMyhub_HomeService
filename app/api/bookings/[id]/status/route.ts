@@ -10,28 +10,28 @@ export async function PATCH(
 ) {
   try {
     const session = await getServerSession(authOptions);
-    
+
     if (!session || !session.user) {
       return NextResponse.json(
         { error: 'Unauthorized' },
         { status: 401 }
       );
     }
-    
+
     const bookingId = parseInt(params.id, 10);
     const userId = parseInt((session.user as any).id, 10);
     const role = (session.user as any).role;
-    
+
     if (isNaN(bookingId)) {
       return NextResponse.json(
         { error: 'Invalid booking ID' },
         { status: 400 }
       );
     }
-    
+
     const body = await request.json();
     const validatedData = updateBookingStatusSchema.parse(body);
-    
+
     // Check booking exists and user has permission
     const bookingCheck = await sql.query(`
       SELECT b.*, pr.user_id as provider_user_id
@@ -39,16 +39,16 @@ export async function PATCH(
       JOIN providers pr ON b.provider_id = pr.id
       WHERE b.id = ?
     `, [bookingId]);
-    
+
     if (bookingCheck.rows.length === 0) {
       return NextResponse.json(
         { error: 'Booking not found' },
         { status: 404 }
       );
     }
-    
+
     const booking = bookingCheck.rows[0];
-    
+
     // Authorization checks
     if (role === 'admin') {
       // Admins can change any status
@@ -61,7 +61,7 @@ export async function PATCH(
         );
       }
       // Providers can only accept, mark in_progress, or complete
-      if (!['accepted', 'in_progress', 'completed'].includes(validatedData.status)) {
+      if (!['accepted', 'in_progress', 'completed', 'cancelled'].includes(validatedData.status)) {
         return NextResponse.json(
           { error: 'Invalid status transition for provider' },
           { status: 400 }
@@ -82,19 +82,19 @@ export async function PATCH(
         );
       }
     }
-    
+
     // Update booking status (MySQL doesn't support RETURNING)
     await sql.query(`
       UPDATE bookings
       SET status = ?, updated_at = NOW()
       WHERE id = ?
     `, [validatedData.status, bookingId]);
-    
+
     // Get updated booking
     const result = await sql.query(`
       SELECT id, status, updated_at FROM bookings WHERE id = ?
     `, [bookingId]);
-    
+
     // Handle payment status based on booking status
     if (validatedData.status === 'completed') {
       // When completed, check if consumer needs to confirm
@@ -112,7 +112,7 @@ export async function PATCH(
       const hoursUntilService = Math.floor(
         (new Date(booking.date).getTime() - Date.now()) / (1000 * 60 * 60)
       );
-      
+
       if (hoursUntilService > 24) {
         // Full refund
         await sql.query(`
@@ -131,7 +131,7 @@ export async function PATCH(
         `, [bookingId]);
       }
     }
-    
+
     return NextResponse.json({
       booking: {
         id: result.rows[0].id,
@@ -139,7 +139,7 @@ export async function PATCH(
         updatedAt: result.rows[0].updated_at,
       },
     });
-    
+
   } catch (error: any) {
     if (error.name === 'ZodError') {
       return NextResponse.json(
@@ -147,7 +147,7 @@ export async function PATCH(
         { status: 400 }
       );
     }
-    
+
     console.error('Update booking status error:', error);
     return NextResponse.json(
       { error: 'Internal server error' },
