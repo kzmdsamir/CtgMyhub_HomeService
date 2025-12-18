@@ -3,7 +3,8 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import ProviderCard from '@/components/providers/ProviderCard';
-import SearchBar from '@/components/shared/SearchBar';
+import NewFilterBar from '@/components/search/NewFilterBar';
+import { Search, Loader2 } from 'lucide-react';
 
 interface Provider {
   id: number;
@@ -69,57 +70,62 @@ export default function SearchPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Header Section */}
-      <div className="bg-brand-primary pb-20 pt-8 px-4">
-        <div className="container mx-auto">
-          <h1 className="text-3xl font-bold text-white text-center mb-8">
-            সেরা প্রোভাইডার খুঁজুন
-          </h1>
-          <SearchBar />
+    <div className="min-h-screen bg-gray-50/50">
+      {/* Search Hero Section - Sticky Top */}
+      <div className="sticky top-[72px] z-40 bg-white/80 backdrop-blur-md border-b border-gray-200 transition-all duration-300">
+        <div className="container mx-auto px-4 py-4">
+          {/* Only show title on desktop for cleaner look, or small on mobile */}
+          <div className="mb-4 text-center md:hidden">
+            <h1 className="text-lg font-bold text-gray-800">সার্ভিস প্রোভাইডার খুঁজুন</h1>
+          </div>
+          <NewFilterBar />
         </div>
       </div>
 
-      <div className="container mx-auto px-4 -mt-12 pb-12">
+      <div className="container mx-auto px-4 py-8">
+        {/* Loading State */}
         {loading && (
-          <div className="flex flex-col items-center justify-center py-20">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand-primary mb-4"></div>
-            <p className="text-gray-500 font-medium">প্রোভাইডার খোঁজা হচ্ছে...</p>
+          <div className="flex flex-col items-center justify-center py-32 animate-fade-in">
+            <Loader2 className="h-12 w-12 text-brand-primary animate-spin mb-4" />
+            <p className="text-gray-500 font-medium text-lg">আপনার জন্য সেরা এক্সপার্ট খোঁজা হচ্ছে...</p>
           </div>
         )}
 
+        {/* Error State */}
         {error && (
-          <div className="bg-red-50 border border-red-200 text-red-600 px-6 py-4 rounded-xl text-center shadow-sm my-8">
-            {error}
+          <div className="max-w-xl mx-auto bg-red-50 border border-red-200 text-red-600 px-6 py-6 rounded-2xl text-center shadow-sm my-12">
+            <p className="font-semibold">{error}</p>
           </div>
         )}
 
+        {/* Empty / No Results */}
         {!loading && !error && providers.length === 0 && service && (
-          <div className="bg-white rounded-2xl shadow-sm p-12 text-center border border-gray-100 my-8">
-            <div className="text-6xl mb-4">🔍</div>
-            <h3 className="text-xl font-bold text-gray-800 mb-2">কোনো প্রোভাইডার পাওয়া যায়নি</h3>
-            <p className="text-gray-500">
-              আপনার সার্চ ক্রাইটেরিয়া পরিবর্তন করে আবার চেষ্টা করুন।
+          <div className="flex flex-col items-center justify-center py-20 text-center animate-fade-in">
+            <div className="w-24 h-24 bg-gray-100 rounded-full flex items-center justify-center mb-6">
+              <Search className="w-10 h-10 text-gray-400" />
+            </div>
+            <h3 className="text-2xl font-bold text-gray-800 mb-2">কোনো প্রোভাইডার পাওয়া যায়নি</h3>
+            <p className="text-gray-500 max-w-md mx-auto">
+              আপনার সার্চ অনুযায়ী কোনো প্রোভাইডার খুঁজে পাওয়া যায়নি। দয়া করে এলাকা বা সার্ভিস পরিবর্তন করে আবার চেষ্টা করুন।
             </p>
           </div>
         )}
 
+        {/* Results Grid */}
         {!loading && !error && providers.length > 0 && (
-          <div className="animate-fade-in mt-8">
-            <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100 mb-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h2 className="text-2xl font-bold text-gray-800">
-                    {area ? `${area} এলাকায়` : 'সেরা'} {providers.length} জন প্রোভাইডার
-                  </h2>
-                  <p className="text-gray-500 text-sm mt-1">
-                    {area ? 'দূরত্ব এবং রেটিং অনুযায়ী সাজানো' : 'রেটিং অনুযায়ী সেরা ১০ জন'}
-                  </p>
-                </div>
+          <div className="animate-fade-in">
+            <div className="flex items-center justify-between mb-8">
+              <div>
+                <h2 className="text-2xl font-bold text-gray-900">
+                  {area ? `${area} এলাকায় প্রোভাইডার` : 'সেরা রেটিং প্রাপ্ত প্রোভাইডার'}
+                </h2>
+                <p className="text-gray-500 mt-1">
+                  {providers.length} জন ভেরিফাইড এক্সপার্ট কাজ করার জন্য প্রস্তুত
+                </p>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
               {providers.map((provider) => (
                 <ProviderCard
                   key={provider.id}
@@ -131,19 +137,27 @@ export default function SearchPage() {
                   distance={provider.distance}
                   isVerified={provider.isVerified}
                   services={provider.services}
+                  profilePicture={provider.profilePicture}
                 />
               ))}
             </div>
           </div>
         )}
 
+        {/* Initial Welcome State (No Service Selected) */}
         {!service && !loading && (
-          <div className="bg-white rounded-2xl shadow-sm p-12 text-center border border-gray-100 my-8">
-            <div className="text-6xl mb-4">👋</div>
-            <h3 className="text-xl font-bold text-gray-800 mb-2">স্বাগতম!</h3>
-            <p className="text-gray-500">
-              উপরে সার্চ বার ব্যবহার করে আপনার প্রয়োজনীয় সেবা এবং এলাকা নির্বাচন করুন।
+          <div className="flex flex-col items-center justify-center py-32 text-center animate-fade-in">
+            <div className="relative">
+              <div className="absolute inset-0 bg-brand-primary/20 blur-3xl rounded-full" />
+              <h2 className="relative text-3xl md:text-5xl font-bold text-gray-900 mb-6 tracking-tight leading-tight">
+                আপনার বাসার কাজের জন্য সেরা <br className="hidden md:block" />
+                <span className="text-brand-primary">এক্সপার্ট</span> খুঁজে নিন
+              </h2>
+            </div>
+            <p className="text-lg md:text-xl text-gray-500 max-w-2xl mx-auto leading-relaxed">
+              উপরের ফিল্টার বার থেকে সার্ভিস এবং এলাকা নির্বাচন করে খুব সহজেই ভেরিফাইড প্রফেশনাল খুঁজে নিন।
             </p>
+
           </div>
         )}
       </div>

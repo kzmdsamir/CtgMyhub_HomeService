@@ -324,11 +324,11 @@ export default function BookingPage() {
 
         {/* Chat Section */}
         {['accepted', 'in_progress'].includes(booking.status) && (
-          <div className="card mt-6">
+          <div className="mt-6 h-[600px] relative">
             <ChatWindow
               bookingId={booking.id}
               providerName={isProvider ? booking.consumerName : booking.providerName}
-              className="h-[500px]"
+              className="h-full shadow-sm border border-gray-200 rounded-xl"
             />
           </div>
         )}

@@ -1,4 +1,4 @@
-import SearchBar from '@/components/shared/SearchBar';
+import NewFilterBar from '@/components/search/NewFilterBar';
 import ReviewsSection from '@/components/shared/ReviewsSection';
 import Link from 'next/link';
 import { sql } from '@/lib/db';
@@ -31,9 +31,9 @@ export default async function Home() {
   return (
     <div className="min-h-screen bg-brand-bg font-sans text-brand-text">
       {/* Hero Section */}
-      <section className="relative min-h-[350px] sm:min-h-[500px] md:min-h-[600px] flex flex-col items-center justify-center overflow-hidden">
+      <section className="relative min-h-[350px] sm:min-h-[500px] md:min-h-[600px] flex flex-col items-center justify-center">
         {/* Background Image */}
-        <div className="absolute inset-0 z-0">
+        <div className="absolute inset-0 z-0 overflow-hidden">
           <Image
             src="/midea/header_hero_bg.png"
             alt="MyCtgHub Hero"
@@ -44,7 +44,7 @@ export default async function Home() {
           <div className="absolute inset-0 bg-gradient-to-r from-brand-primary/80 to-brand-secondary/60 mix-blend-multiply" />
         </div>
         {/* Content */}
-        <div className="relative z-10 text-center px-4 w-full max-w-4xl mx-auto">
+        <div className="relative z-10 text-center px-4 w-full max-w-5xl mx-auto">
           <h1 className="text-3xl sm:text-4xl md:text-6xl font-extrabold text-white mb-6 drop-shadow-lg leading-tight">
             <span className="text-brand-accent">MyCtgHub</span>
             <br className="block md:hidden" />
@@ -53,8 +53,8 @@ export default async function Home() {
           <p className="text-lg sm:text-xl md:text-2xl text-white mb-10 max-w-3xl mx-auto drop-shadow-md">
             প্লাম্বার, ইলেকট্রিশিয়ান, এসি মেরামত ও আরো অনেক। শুধু চট্টগ্রামে।
           </p>
-          <div className="max-w-2xl mx-auto mb-10">
-            <SearchBar />
+          <div className="max-w-5xl mx-auto mb-10 text-left relative z-20">
+            <NewFilterBar />
           </div>
           <div className="flex flex-col sm:flex-row justify-center gap-4">
             <Link href="/search" className="bg-brand-accent hover:bg-yellow-500 text-brand-text font-bold py-3 px-8 rounded-full shadow-lg transition-transform hover:scale-105">

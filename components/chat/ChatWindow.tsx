@@ -50,7 +50,7 @@ export default function ChatWindow({ bookingId, providerName, className = '', in
     const [participantName, setParticipantName] = useState(providerName || 'Loading...');
     const [participantImage, setParticipantImage] = useState<string | null>(null);
     const [serviceName, setServiceName] = useState('');
-    const messagesEndRef = useRef<HTMLDivElement>(null);
+    const messagesContainerRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<HTMLTextAreaElement>(null);
     const processedMessageIds = useRef<Set<string>>(new Set(initialMessages.map(m => m.id)));
 
@@ -164,8 +164,21 @@ export default function ChatWindow({ bookingId, providerName, className = '', in
         }
     };
 
+    // Auto-scroll to bottom when messages change
+    useEffect(() => {
+        scrollToBottom();
+    }, [messages]);
+
     const scrollToBottom = () => {
-        setTimeout(() => messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' }), 100);
+        if (messagesContainerRef.current) {
+            // Use setTimeout to ensure DOM is updated
+            setTimeout(() => {
+                if (messagesContainerRef.current) {
+                    const { scrollHeight, clientHeight } = messagesContainerRef.current;
+                    messagesContainerRef.current.scrollTop = scrollHeight - clientHeight;
+                }
+            }, 50);
+        }
     };
 
     const handleSend = async () => {
@@ -233,7 +246,7 @@ export default function ChatWindow({ bookingId, providerName, className = '', in
     };
 
     return (
-        <div className="fixed inset-0 md:relative md:h-full bg-white flex flex-col md:rounded-xl md:shadow-sm md:border md:border-gray-100">
+        <div className={`fixed inset-0 md:relative md:h-full bg-white flex flex-col md:rounded-xl md:shadow-sm md:border md:border-gray-100 ${className}`}>
             {/* Modern Mobile Header */}
             <div className="flex-shrink-0 bg-white border-b border-gray-200 p-3 shadow-sm md:hidden">
                 <div className="flex items-center gap-3">
@@ -304,7 +317,7 @@ export default function ChatWindow({ bookingId, providerName, className = '', in
             </div>
 
             {/* Messages Area */}
-            <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-gray-50" style={{ overscrollBehavior: 'contain' }}>
+            <div ref={messagesContainerRef} className="flex-1 overflow-y-auto p-4 pb-6 space-y-3 bg-gray-50" style={{ overscrollBehavior: 'contain' }}>
                 {messages.length === 0 ? (
                     <div className="flex items-center justify-center h-full">
                         <div className="text-center">
@@ -335,7 +348,6 @@ export default function ChatWindow({ bookingId, providerName, className = '', in
                         );
                     })
                 }
-                <div ref={messagesEndRef} />
             </div>
 
             {/* Modern Input Area */}

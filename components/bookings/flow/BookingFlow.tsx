@@ -10,6 +10,7 @@ import CartSummary from './CartSummary';
 import CheckoutModal from './CheckoutModal';
 import SubcategorySelection from './SubcategorySelection';
 import { ChevronRight } from 'lucide-react';
+import ProviderProfileHeader from './ProviderProfileHeader';
 
 import MobileStickyCart from './MobileStickyCart';
 import { TRANSPORT_FEE } from '@/lib/constants';
@@ -184,13 +185,16 @@ export default function BookingFlow({ provider, services }: BookingFlowProps) {
             <div className="container mx-auto px-4 py-8">
 
                 {/* Breadcrumb / Header */}
-                <div className="flex items-center gap-2 text-sm text-gray-500 mb-8">
+                <div className="flex items-center gap-2 text-sm text-gray-500 mb-6">
                     <span>Home</span>
                     <ChevronRight className="w-4 h-4" />
                     <span>Providers</span>
                     <ChevronRight className="w-4 h-4" />
                     <span className="font-semibold text-[#003B30]">{provider.name}</span>
                 </div>
+
+                {/* New Provider Trust Header */}
+                <ProviderProfileHeader provider={provider} />
 
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
 

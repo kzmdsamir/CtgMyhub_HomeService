@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createUser } from '@/lib/auth';
 import { registerSchema } from '@/lib/validation';
 import { sql } from '@/lib/db';
+import { normalizeBdPhone } from '@/lib/phone-utils';
 
 export async function POST(request: NextRequest) {
   try {
@@ -11,17 +12,7 @@ export async function POST(request: NextRequest) {
     const validatedData = registerSchema.parse(body);
 
     // Normalize phone number to international format (+880...)
-    let normalizedPhone = validatedData.phone;
-    if (normalizedPhone.startsWith('0')) {
-      // Remove leading 0 and add +880
-      normalizedPhone = '+880' + normalizedPhone.substring(1);
-    } else if (normalizedPhone.startsWith('880')) {
-      // Add + prefix
-      normalizedPhone = '+' + normalizedPhone;
-    } else if (!normalizedPhone.startsWith('+')) {
-      // No prefix at all, add +880
-      normalizedPhone = '+880' + normalizedPhone;
-    }
+    const normalizedPhone = normalizeBdPhone(validatedData.phone);
 
     // Check if phone already exists (check normalized format)
     const existingUser = await sql.query(

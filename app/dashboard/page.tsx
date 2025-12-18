@@ -8,7 +8,7 @@ import StatsGrid from '@/components/dashboard/StatsGrid';
 import ActivityChart from '@/components/dashboard/ActivityChart';
 import StatusDistribution from '@/components/dashboard/StatusDistribution';
 import RecentBookingsList from '@/components/dashboard/RecentBookingsList';
-import { UnreadMessagesProvider } from '@/contexts/UnreadMessagesContext';
+
 
 interface Booking {
   id: number;
@@ -84,35 +84,34 @@ export default function Dashboard() {
   }));
 
   return (
-    <UnreadMessagesProvider>
-      <div className="space-y-6">
-        <DashboardHeader
-          title={userRole === 'provider' ? 'Provider Dashboard' : 'My Dashboard'}
-          subtitle={`Welcome back, ${session?.user?.name || 'User'}`}
-          role={userRole}
-        />
 
-        <StatsGrid stats={stats} role={userRole} />
+    <div className="space-y-6">
+      <DashboardHeader
+        title={userRole === 'provider' ? 'Provider Dashboard' : 'My Dashboard'}
+        subtitle={`Welcome back, ${session?.user?.name || 'User'}`}
+        role={userRole}
+      />
 
-        {userRole === 'provider' && (
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div className="lg:col-span-2">
-              <ActivityChart bookings={bookings} />
-            </div>
-            <div>
-              <StatusDistribution stats={{
-                pending: bookings.filter(b => ['pending', 'requested'].includes(b.status)).length,
-                confirmed: bookings.filter(b => ['confirmed', 'accepted', 'in_progress'].includes(b.status)).length,
-                completed: bookings.filter(b => b.status === 'completed').length,
-                cancelled: bookings.filter(b => ['cancelled', 'rejected'].includes(b.status)).length
-              }} />
-            </div>
+      <StatsGrid stats={stats} role={userRole} />
+
+      {userRole === 'provider' && (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="lg:col-span-2">
+            <ActivityChart bookings={bookings} />
           </div>
-        )}
+          <div>
+            <StatusDistribution stats={{
+              pending: bookings.filter(b => ['pending', 'requested'].includes(b.status)).length,
+              confirmed: bookings.filter(b => ['confirmed', 'accepted', 'in_progress'].includes(b.status)).length,
+              completed: bookings.filter(b => b.status === 'completed').length,
+              cancelled: bookings.filter(b => ['cancelled', 'rejected'].includes(b.status)).length
+            }} />
+          </div>
+        </div>
+      )}
 
-        <RecentBookingsList bookings={recentBookings} role={userRole} />
-      </div>
-    </UnreadMessagesProvider>
+      <RecentBookingsList bookings={recentBookings} role={userRole} />
+    </div>
   );
 }
 
